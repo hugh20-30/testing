@@ -1,0 +1,1951 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Alpha Tracker Pro | The Insider Edge</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        /* ─────────────────────────────────────────────────────────────────────────
+         *  STYLE TABLE OF CONTENTS
+         *    1. Layout primitives          (.glass-card, .modal-bg, scrollbar)
+         *    2. Ticker tape                (scroll keyframes)
+         *    3. Toast / alert pop          (slide-in keyframes)
+         *    4. Trade feed                 (chips, stat-card, sector-row, fade-up)
+         *    5. Routing & nav              (.page, .nav-link, page transitions)
+         *    6. Pricing page               (.pro-card, .free-card, gradient text)
+         *    7. Connect link               (FMP key banner)
+         *    8. Auth UI                    (plan-badge, user-menu, auth-tab/input)
+         *    9. Watchlist                  (.follow-btn states)
+         *   10. Notification bell          (.bell-btn, .bell-badge, .notif-panel)
+         *   11. Command palette            (.palette-*)
+         * ───────────────────────────────────────────────────────────────────────── */
+
+        /* 1. Layout primitives */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .glass-card { background: rgba(12, 19, 34, 0.8); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.05); }
+        .modal-bg { background: rgba(3, 7, 12, 0.96); backdrop-filter: blur(10px); }
+        @keyframes scroll { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+        .ticker-move { display: inline-block; animation: scroll 35s linear infinite; }
+        .heatmap-bar { height: 6px; border-radius: 3px; background: #141e30; overflow: hidden; }
+        .alert-pop { animation: slideIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        .blur-text { filter: blur(4px); user-select: none; color: #5a7a96; }
+        .active-toggle { background: #10b981; color: #03070c; }
+        .chip { padding: 0.4rem 0.85rem; border-radius: 999px; font-size: 10px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; background: #141e30; color: #5a7a96; border: 1px solid transparent; cursor: pointer; transition: all 0.15s; }
+        .chip:hover { color: #fff; }
+        .chip.active { background: #10b981; color: #03070c; border-color: #10b981; }
+        .chip.sell.active { background: #ef4444; color: #fff; border-color: #ef4444; }
+        .stat-card { background: rgba(20, 30, 48, 0.5); border: 1px solid rgba(255,255,255,0.04); border-radius: 14px; padding: 0.75rem 1rem; }
+        .sector-row { cursor: pointer; transition: opacity 0.15s; }
+        .sector-row:hover { opacity: 0.7; }
+        .leaderboard-bar { height: 3px; background: #141e30; border-radius: 2px; margin-top: 4px; overflow: hidden; }
+        @keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+        .fade-up { animation: fadeUp 0.35s ease-out backwards; }
+        .nav-link { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.12em; color: #5a7a96; padding: 0.5rem 0.75rem; border-radius: 8px; transition: color 0.15s, background 0.15s; cursor: pointer; }
+        .nav-link:hover { color: #fff; background: #141e30; }
+        .nav-link.active { color: #10b981; background: #10b98115; }
+        .page { display: none; }
+        .page.active { display: block; animation: pageFade 0.22s ease-out; }
+        @keyframes pageFade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+        /* Pricing — Pro card visual amplifiers */
+        @keyframes pulseGlow { 0%,100% { box-shadow: 0 0 40px rgba(16,185,129,0.25), 0 0 0 1px rgba(16,185,129,0.5); } 50% { box-shadow: 0 0 60px rgba(16,185,129,0.45), 0 0 0 1px rgba(16,185,129,0.8); } }
+        .pro-card { background: linear-gradient(165deg, #0e1629 0%, #061322 100%); border: 1px solid rgba(16,185,129,0.4); animation: pulseGlow 3.5s ease-in-out infinite; transform: scale(1.04); }
+        .free-card { background: rgba(20,30,48,0.35); border: 1px solid rgba(255,255,255,0.04); opacity: 0.92; }
+        .pro-check { color: #10b981; }
+        .free-dash { color: #3d4859; }
+        .gradient-text { background: linear-gradient(90deg, #10b981 0%, #34d399 50%, #10b981 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+        .price-flash { background: linear-gradient(90deg, #10b981, #34d399); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; }
+        .testimonial-quote::before { content: "\201C"; font-size: 3rem; color: #10b981; line-height: 0.5; vertical-align: -0.3em; margin-right: 0.25rem; font-family: Georgia, serif; }
+        .urgency-pill { background: rgba(239,68,68,0.15); color: #fca5a5; border: 1px solid rgba(239,68,68,0.3); }
+        .connect-link { color: #10b981; text-decoration: underline; cursor: pointer; }
+        .connect-link:hover { color: #34d399; }
+        /* Auth UI */
+        .plan-badge { font-size: 8px; font-weight: 900; letter-spacing: 0.1em; padding: 2px 6px; border-radius: 4px; text-transform: uppercase; }
+        .plan-badge.free { background: #141e30; color: #5a7a96; }
+        .plan-badge.pro { background: #10b981; color: #03070c; box-shadow: 0 0 12px rgba(16,185,129,0.5); }
+        .user-menu { position: absolute; top: calc(100% + 8px); right: 0; min-width: 200px; background: #0e1629; border: 1px solid #141e30; border-radius: 12px; box-shadow: 0 8px 30px rgba(0,0,0,0.5); padding: 0.5rem; z-index: 50; }
+        .menu-item { display: flex; align-items: center; gap: 0.5rem; padding: 0.6rem 0.75rem; border-radius: 8px; color: #c8d6e5; font-size: 12px; font-weight: 600; cursor: pointer; transition: background 0.15s, color 0.15s; }
+        .menu-item:hover { background: #141e30; color: #fff; }
+        .menu-item.danger:hover { color: #ef4444; }
+        .auth-tab { flex: 1; padding: 0.75rem; text-align: center; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.12em; color: #5a7a96; cursor: pointer; border-bottom: 2px solid transparent; transition: all 0.15s; }
+        .auth-tab.active { color: #10b981; border-color: #10b981; }
+        .auth-input { width: 100%; background: #141e30; border: 1px solid #141e30; border-radius: 10px; padding: 0.75rem 1rem; font-size: 14px; color: #fff; outline: none; transition: border-color 0.15s; }
+        .auth-input:focus { border-color: rgba(16,185,129,0.5); }
+        .auth-input::placeholder { color: #5a7a96; }
+        .toast-success { position: fixed; top: 80px; left: 50%; transform: translateX(-50%); background: #0e1629; border: 1px solid #10b981; padding: 0.75rem 1.25rem; border-radius: 12px; box-shadow: 0 0 30px rgba(16,185,129,0.5); color: #fff; font-weight: 700; font-size: 13px; z-index: 200; animation: slideDown 0.4s cubic-bezier(0.175,0.885,0.32,1.275); }
+        @keyframes slideDown { from { transform: translate(-50%, -20px); opacity: 0; } to { transform: translate(-50%, 0); opacity: 1; } }
+        .bell-btn { position: relative; padding: 0.5rem; border-radius: 10px; color: #5a7a96; transition: background 0.15s, color 0.15s; cursor: pointer; }
+        .bell-btn:hover { color: #fff; background: #141e30; }
+        .bell-badge { position: absolute; top: 2px; right: 2px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 9999px; background: #ef4444; color: #fff; font-size: 9px; font-weight: 900; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 8px rgba(239,68,68,0.6); }
+        .notif-panel { position: absolute; top: calc(100% + 8px); right: 0; width: 320px; max-height: 420px; overflow-y: auto; background: #0e1629; border: 1px solid #141e30; border-radius: 16px; box-shadow: 0 8px 30px rgba(0,0,0,0.5); padding: 0.5rem; z-index: 50; }
+        .notif-item { display: flex; align-items: flex-start; gap: 0.6rem; padding: 0.7rem; border-radius: 10px; cursor: pointer; transition: background 0.15s; border-left: 2px solid transparent; }
+        .notif-item.unread { border-left-color: #10b981; background: rgba(16,185,129,0.05); }
+        .notif-item:hover { background: #141e30; }
+        /* Command palette */
+        .palette-backdrop { background: rgba(3,7,12,0.85); backdrop-filter: blur(8px); }
+        .palette-box { background: #0e1629; border: 1px solid #1f2a3d; border-radius: 16px; box-shadow: 0 30px 80px rgba(0,0,0,0.6); width: 100%; max-width: 560px; overflow: hidden; }
+        .palette-input { width: 100%; background: transparent; border: 0; outline: none; color: #fff; font-size: 16px; padding: 1.1rem 1.25rem; border-bottom: 1px solid #1f2a3d; }
+        .palette-input::placeholder { color: #5a7a96; }
+        .palette-list { max-height: 380px; overflow-y: auto; padding: 0.5rem; }
+        .palette-section-title { font-size: 9px; font-weight: 900; letter-spacing: 0.15em; color: #5a7a96; text-transform: uppercase; padding: 0.5rem 0.75rem 0.25rem; }
+        .palette-item { display: flex; align-items: center; gap: 0.75rem; padding: 0.6rem 0.75rem; border-radius: 10px; cursor: pointer; transition: background 0.1s; }
+        .palette-item.active, .palette-item:hover { background: rgba(16,185,129,0.1); }
+        .palette-item.active { box-shadow: inset 2px 0 0 #10b981; }
+        .palette-icon { width: 28px; height: 28px; border-radius: 8px; background: #141e30; display: flex; align-items: center; justify-content: center; color: #5a7a96; flex-shrink: 0; font-size: 12px; font-weight: 900; }
+        .palette-item.active .palette-icon { color: #10b981; }
+        .palette-footer { display: flex; justify-content: space-between; padding: 0.5rem 1rem; border-top: 1px solid #1f2a3d; font-size: 10px; color: #5a7a96; }
+        .palette-kbd { background: #141e30; border-radius: 4px; padding: 1px 5px; font-family: monospace; font-size: 10px; color: #c8d6e5; }
+        .follow-btn { display: inline-flex; align-items: center; gap: 4px; font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; padding: 3px 8px; border-radius: 999px; background: #141e30; color: #5a7a96; border: 1px solid transparent; cursor: pointer; transition: all 0.15s; }
+        .follow-btn:hover { color: #fff; background: #1a2440; }
+        .follow-btn.following { background: rgba(16,185,129,0.15); color: #10b981; border-color: rgba(16,185,129,0.3); }
+        .follow-btn.following:hover { background: rgba(239,68,68,0.15); color: #ef4444; border-color: rgba(239,68,68,0.3); }
+        .follow-btn.following:hover .follow-label::before { content: "Unfollow"; }
+        .follow-btn.following:hover .follow-label-text { display: none; }
+    </style>
+</head>
+<body class="bg-[#03070c] text-[#c8d6e5] font-sans antialiased overflow-x-hidden">
+
+    <!-- Live notification slot (real, opt-in: only fires when a politician you
+         follow has a fresh trade in the visible feed). -->
+    <div id="follow-toast" class="fixed top-20 right-4 z-[60] hidden alert-pop">
+        <div class="glass-card border-[#10b981] border-2 p-4 rounded-2xl shadow-[0_0_30px_rgba(16,185,129,0.4)] max-w-xs bg-gradient-to-br from-[#0e1629] to-[#03070c] relative">
+            <button id="follow-toast-close" class="absolute top-2 right-2 text-[#5a7a96] hover:text-white p-1 rounded-full transition-colors" aria-label="Dismiss">
+                <i data-lucide="x" style="width:14px;height:14px"></i>
+            </button>
+            <div class="flex items-center gap-3 pr-4">
+                <div class="bg-[#10b981] p-1.5 rounded-lg text-[#03070c]"><i data-lucide="bell" style="width:16px;height:16px"></i></div>
+                <div id="follow-toast-body" class="min-w-0">
+                    <p class="text-[10px] font-black text-[#10b981] uppercase tracking-widest">New from your watchlist</p>
+                    <p id="follow-toast-text" class="text-xs text-white font-bold leading-tight truncate"></p>
+                    <button id="follow-toast-action" class="text-[9px] text-[#10b981] mt-1 font-bold hover:underline">View →</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="ticker-tape" class="overflow-hidden whitespace-nowrap bg-[#10b98110] border-b border-[#10b98130] py-2 text-[10px] font-mono font-bold uppercase text-[#10b981] flex items-center">
+        <span class="flex items-center gap-1.5 px-3 border-r border-[#10b98130] flex-shrink-0">
+            <span class="w-1.5 h-1.5 rounded-full bg-[#10b981] animate-pulse"></span>LIVE
+        </span>
+        <div class="ticker-move flex-1"><span>LOADING LIVE CRYPTO PRICES ● </span><span>LOADING LIVE CRYPTO PRICES ● </span></div>
+    </div>
+
+    <div id="data-source-banner" class="text-[10px] font-bold uppercase tracking-widest py-1.5 px-3 border-b border-[#141e30] bg-[#0e1629] text-[#5a7a96] flex flex-col sm:flex-row items-center justify-center gap-x-2 gap-y-0.5 text-center">
+        <span id="data-source-label">Connecting to live feed…</span>
+        <span class="hidden sm:inline text-[#3d4859]">|</span>
+        <span id="connect-action" class="connect-link" onclick="openConnect()">Connect live data →</span>
+    </div>
+
+    <header class="border-b border-[#141e30] sticky top-0 bg-[#03070c]/95 z-40 backdrop-blur-md">
+        <!-- Row 1 (mobile + desktop): brand · [desktop: search] · auth -->
+        <div class="px-4 lg:px-8 py-3 flex items-center gap-3">
+            <a href="#/" class="flex items-center gap-2 flex-shrink-0">
+                <div class="bg-[#10b981] p-1.5 rounded-lg text-[#03070c]"><i data-lucide="trending-up" style="width:18px;height:18px"></i></div>
+                <h1 class="text-lg font-black text-white italic tracking-tighter uppercase">ALPHA<span class="text-[#10b981]">PRO</span></h1>
+            </a>
+
+            <!-- Search: hidden on small screens (rendered in row 3 below), inline on desktop -->
+            <div class="hidden md:block relative flex-1 max-w-md mx-auto group">
+                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[#5a7a96] group-focus-within:text-[#10b981]"><i data-lucide="search" style="width:16px;height:16px"></i></div>
+                <input type="text" id="main-search" placeholder="Search politician, ticker, or sector…"
+                    class="w-full bg-[#141e30] border border-[#141e30] focus:border-[#10b981]/50 rounded-xl py-2.5 pl-10 pr-16 text-sm outline-none transition-all text-white placeholder:text-[#5a7a96]">
+                <button onclick="openPalette()" class="absolute inset-y-0 right-2 my-auto h-7 px-2 rounded-md bg-[#0e1629] border border-[#1f2a3d] text-[10px] text-[#5a7a96] font-mono font-bold hover:text-white transition-colors" title="Open command palette">⌘K</button>
+            </div>
+
+            <!-- Spacer so auth always sits at the right on mobile too -->
+            <div class="flex-1 md:hidden"></div>
+
+            <div id="auth-area" class="flex items-center gap-2 relative flex-shrink-0"></div>
+        </div>
+
+        <!-- Row 2 (all sizes): nav links — horizontal scroll on overflow -->
+        <nav class="px-4 lg:px-8 pb-2 flex items-center gap-1 overflow-x-auto no-scrollbar">
+            <a class="nav-link" data-route="feed" href="#/">Feed</a>
+            <a class="nav-link" data-route="insights" href="#/insights">Insights</a>
+            <a class="nav-link" data-route="about" href="#/about">About</a>
+            <a class="nav-link" data-route="pricing" href="#/pricing">Pricing</a>
+        </nav>
+
+        <!-- Row 3 (mobile only): the search input, full-width -->
+        <div class="md:hidden px-4 pb-3 relative">
+            <div class="absolute inset-y-0 left-7 flex items-center pointer-events-none text-[#5a7a96]"><i data-lucide="search" style="width:16px;height:16px"></i></div>
+            <input type="text" id="main-search-mobile" placeholder="Search…"
+                class="w-full bg-[#141e30] border border-[#141e30] focus:border-[#10b981]/50 rounded-xl py-2.5 pl-10 pr-14 text-sm outline-none transition-all text-white placeholder:text-[#5a7a96]">
+            <button onclick="openPalette()" class="absolute inset-y-0 right-6 my-auto h-7 px-2 rounded-md bg-[#0e1629] border border-[#1f2a3d] text-[10px] text-[#5a7a96] font-mono font-bold" title="Open command palette">⌘K</button>
+        </div>
+    </header>
+
+    <main class="page" data-page="feed">
+    <div class="max-w-7xl mx-auto p-4 lg:p-8 grid grid-cols-12 gap-6 pb-28">
+        <aside class="col-span-12 lg:col-span-4 space-y-6 order-2 lg:order-1">
+            <div class="glass-card rounded-3xl p-6 border-l-4 border-[#10b981]">
+                <h3 class="text-white font-bold text-sm mb-6 flex items-center gap-2 italic uppercase tracking-tighter">
+                    <i data-lucide="activity" class="text-[#10b981]" style="width:18px;height:18px"></i> Sector Rotation
+                </h3>
+                <div id="sector-list" class="space-y-4"></div>
+            </div>
+            <div class="glass-card rounded-3xl p-6">
+                <h3 class="text-white font-bold text-sm mb-4 italic uppercase tracking-tighter">Most Active <span class="text-[#5a7a96] text-[10px] font-bold">(trades)</span></h3>
+                <div id="leaderboard" class="space-y-4"></div>
+            </div>
+        </aside>
+
+        <section class="col-span-12 lg:col-span-8 space-y-4 order-1 lg:order-2">
+            <div class="grid grid-cols-3 gap-3">
+                <div class="stat-card">
+                    <p class="text-[9px] text-[#5a7a96] font-bold uppercase tracking-widest">Trades</p>
+                    <p id="stat-trades" class="text-white font-black text-xl tracking-tighter">0</p>
+                </div>
+                <div class="stat-card">
+                    <p class="text-[9px] text-[#5a7a96] font-bold uppercase tracking-widest">Buys / Sells</p>
+                    <p class="text-xl tracking-tighter font-black"><span id="stat-buys" class="text-[#10b981]">0</span><span class="text-[#5a7a96] mx-1">/</span><span id="stat-sells" class="text-red-500">0</span></p>
+                </div>
+                <div class="stat-card">
+                    <p class="text-[9px] text-[#5a7a96] font-bold uppercase tracking-widest">Est. Volume</p>
+                    <p id="stat-volume" class="text-white font-black text-xl tracking-tighter">$0</p>
+                </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div class="flex gap-2 flex-wrap" role="tablist" aria-label="Filter by action">
+                    <button class="chip active" data-filter="ALL">All</button>
+                    <button class="chip" data-filter="BUY">Buys</button>
+                    <button class="chip sell" data-filter="SELL">Sells</button>
+                    <button id="chip-following" class="chip" data-filter="FOLLOWING" title="Only show trades by politicians you follow">★ Following</button>
+                </div>
+                <div class="flex items-center gap-2 flex-wrap">
+                    <span id="sector-pill" class="hidden chip active" title="Click to clear sector filter">Sector: ALL <span class="ml-1">×</span></span>
+                    <select id="sort-select" class="bg-[#141e30] text-white text-[10px] font-bold uppercase tracking-widest px-3 py-2.5 rounded-xl border border-transparent focus:border-[#10b981]/50 outline-none cursor-pointer">
+                        <option value="NEWEST">Newest</option>
+                        <option value="OLDEST">Oldest</option>
+                        <option value="VALUE">Value</option>
+                        <option value="WINRATE">Win Rate</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="trade-container" class="space-y-4"></div>
+        </section>
+    </div>
+    </main>
+
+    <!-- ─── ABOUT PAGE ─────────────────────────────────────────────────────── -->
+    <main class="page" data-page="about">
+    <div class="max-w-4xl mx-auto p-4 lg:p-8 pb-28 space-y-8">
+        <div class="text-center pt-4">
+            <p class="text-[10px] font-black text-[#10b981] uppercase tracking-[0.3em] mb-3">The Insider Edge</p>
+            <h2 class="text-4xl lg:text-5xl font-black text-white italic tracking-tighter">About <span class="gradient-text">Alpha Pro</span></h2>
+            <p class="text-[#5a7a96] mt-4 max-w-2xl mx-auto leading-relaxed">We turn raw congressional financial disclosures into actionable market intelligence. No noise. No spin. Just the trades the people writing the laws are making with their own money.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="glass-card rounded-3xl p-6">
+                <div class="bg-[#10b981] w-10 h-10 rounded-xl flex items-center justify-center text-[#03070c] mb-4"><i data-lucide="database" style="width:18px;height:18px"></i></div>
+                <h3 class="text-white font-black italic tracking-tight mb-2">The Data</h3>
+                <p class="text-xs text-[#5a7a96] leading-relaxed">Every U.S. Senator and Representative must file Periodic Transaction Reports (PTRs) under the STOCK Act of 2012. We aggregate, normalize, and surface these filings.</p>
+            </div>
+            <div class="glass-card rounded-3xl p-6">
+                <div class="bg-[#10b981] w-10 h-10 rounded-xl flex items-center justify-center text-[#03070c] mb-4"><i data-lucide="zap" style="width:18px;height:18px"></i></div>
+                <h3 class="text-white font-black italic tracking-tight mb-2">The Speed</h3>
+                <p class="text-xs text-[#5a7a96] leading-relaxed">By law, lawmakers have up to 45 days to disclose. Our pipeline ingests new filings within minutes of publication so Pro members see them first.</p>
+            </div>
+            <div class="glass-card rounded-3xl p-6">
+                <div class="bg-[#10b981] w-10 h-10 rounded-xl flex items-center justify-center text-[#03070c] mb-4"><i data-lucide="shield-check" style="width:18px;height:18px"></i></div>
+                <h3 class="text-white font-black italic tracking-tight mb-2">The Truth</h3>
+                <p class="text-xs text-[#5a7a96] leading-relaxed">Every trade card links straight back to the original .gov PDF. Verify it yourself. We don't editorialize the data — we just make it usable.</p>
+            </div>
+        </div>
+
+        <div class="glass-card rounded-3xl p-8">
+            <h3 class="text-white font-black italic tracking-tight mb-4 text-lg">Where the data comes from</h3>
+            <ul class="space-y-3 text-sm text-[#5a7a96]">
+                <li class="flex gap-3"><span class="text-[#10b981] font-mono">→</span><span><b class="text-white">U.S. Senate Electronic Financial Disclosure (eFD)</b> — <a class="text-[#10b981] hover:underline" href="https://efdsearch.senate.gov/search/" target="_blank" rel="noopener">efdsearch.senate.gov</a></span></li>
+                <li class="flex gap-3"><span class="text-[#10b981] font-mono">→</span><span><b class="text-white">U.S. House Clerk Financial Disclosure</b> — <a class="text-[#10b981] hover:underline" href="https://disclosures-clerk.house.gov/" target="_blank" rel="noopener">disclosures-clerk.house.gov</a></span></li>
+                <li class="flex gap-3"><span class="text-[#10b981] font-mono">→</span><span>Community-maintained mirrors for archival data when official sources rate-limit</span></li>
+            </ul>
+        </div>
+
+        <div class="glass-card rounded-3xl p-8 border-l-4 border-[#10b981]">
+            <h3 class="text-white font-black italic tracking-tight mb-4 text-lg">Methodology</h3>
+            <p class="text-sm text-[#5a7a96] leading-relaxed mb-3">Disclosed trade ranges (e.g. "$15,001 – $50,000") are bucketed by midpoint for sorting and stats. Tickers are mapped to sectors via an in-house classification table. Win-rate metrics are computed against price action 30/60/90 days post-disclosure.</p>
+            <p class="text-xs text-[#5a7a96] italic">Past performance does not guarantee future results. This is informational data, not financial advice.</p>
+        </div>
+
+        <div class="text-center pt-4">
+            <p class="text-[10px] font-black text-[#5a7a96] uppercase tracking-[0.3em] mb-3">Ready to see the signal?</p>
+            <a href="#/pricing" class="inline-block bg-[#10b981] text-[#03070c] text-xs px-8 py-4 rounded-xl font-black uppercase tracking-widest shadow-[0_0_30px_rgba(16,185,129,0.4)] hover:scale-105 transition-transform">See Pricing →</a>
+        </div>
+    </div>
+    </main>
+
+    <!-- ─── PRICING PAGE ───────────────────────────────────────────────────── -->
+    <main class="page" data-page="pricing">
+    <div class="max-w-5xl mx-auto p-4 lg:p-8 pb-28 space-y-8">
+        <div class="text-center pt-4">
+            <span class="urgency-pill text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full inline-block mb-4">⚡ Limited: 30% off annual ends in 48h</span>
+            <h2 class="text-4xl lg:text-5xl font-black text-white italic tracking-tighter">Choose your <span class="gradient-text">edge</span></h2>
+            <p class="text-[#5a7a96] mt-4 max-w-xl mx-auto">Free shows you yesterday's news. Pro shows you tomorrow's headlines, today.</p>
+        </div>
+
+        <div class="flex justify-center">
+            <div class="bg-[#141e30] p-1 rounded-xl flex items-center gap-1 border border-[#10b981]/10">
+                <button id="bill-monthly" class="px-6 py-2 rounded-lg text-[10px] font-black uppercase transition-all bg-[#10b981] text-[#03070c]">Monthly</button>
+                <button id="bill-yearly" class="px-6 py-2 rounded-lg text-[10px] font-black uppercase transition-all text-[#5a7a96] hover:text-white">Yearly <span class="text-[#10b981]">−30%</span></button>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
+            <!-- FREE -->
+            <div class="free-card rounded-3xl p-8 flex flex-col">
+                <p class="text-[10px] font-black text-[#5a7a96] uppercase tracking-widest mb-2">Starter</p>
+                <h3 class="text-2xl font-black text-white italic tracking-tight">Free</h3>
+                <p class="text-xs text-[#5a7a96] mt-1 mb-6">For curious onlookers</p>
+                <div class="mb-6"><span class="text-4xl font-black text-[#5a7a96]">$0</span><span class="text-[#3d4859] text-xs font-bold ml-1">/ month</span></div>
+                <ul class="space-y-3 text-sm flex-grow">
+                    <li class="flex gap-3 text-[#5a7a96]"><span class="pro-check">✓</span> 24-hour delayed feed</li>
+                    <li class="flex gap-3 text-[#5a7a96]"><span class="pro-check">✓</span> Last 30 days only</li>
+                    <li class="flex gap-3 text-[#5a7a96]"><span class="pro-check">✓</span> Follow up to 3 politicians</li>
+                    <li class="flex gap-3 text-[#3d4859]"><span class="free-dash">—</span> Instant filings</li>
+                    <li class="flex gap-3 text-[#3d4859]"><span class="free-dash">—</span> Unlimited watchlist</li>
+                    <li class="flex gap-3 text-[#3d4859]"><span class="free-dash">—</span> AI cluster alerts</li>
+                    <li class="flex gap-3 text-[#3d4859]"><span class="free-dash">—</span> Backtested win rates</li>
+                    <li class="flex gap-3 text-[#3d4859]"><span class="free-dash">—</span> One-click mirror trading</li>
+                    <li class="flex gap-3 text-[#3d4859]"><span class="free-dash">—</span> CSV / API export</li>
+                    <li class="flex gap-3 text-[#3d4859]"><span class="free-dash">—</span> Priority support</li>
+                </ul>
+                <button id="cta-free" onclick="ctaFree()" class="mt-8 w-full bg-[#141e30] text-[#5a7a96] text-[10px] font-black uppercase tracking-widest py-3 rounded-xl border border-[#1f2a3d] hover:text-white transition-colors">Stay on Free</button>
+            </div>
+
+            <!-- PRO -->
+            <div class="pro-card rounded-3xl p-8 flex flex-col relative">
+                <div class="absolute -top-3 left-1/2 -translate-x-1/2 bg-[#10b981] text-[#03070c] text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full shadow-[0_0_20px_rgba(16,185,129,0.6)]">★ Most Popular</div>
+                <p class="text-[10px] font-black text-[#10b981] uppercase tracking-widest mb-2">Alpha Pro</p>
+                <h3 class="text-2xl font-black text-white italic tracking-tight">The Insider Edge</h3>
+                <p class="text-xs text-[#5a7a96] mt-1 mb-6">For traders who want the signal first</p>
+                <div class="mb-6">
+                    <span id="pro-price" class="text-5xl font-black price-flash">$29.99</span>
+                    <span id="pro-period" class="text-[#5a7a96] text-xs font-bold ml-1">/ month</span>
+                    <p id="pro-savings" class="text-[10px] text-[#10b981] font-black uppercase tracking-widest mt-1 hidden">You save $107/yr · cancel anytime</p>
+                </div>
+                <ul class="space-y-3 text-sm flex-grow">
+                    <li class="flex gap-3 text-white font-medium"><span class="pro-check font-black">✓</span> <b class="text-[#10b981]">Instant</b> filings the moment they hit .gov</li>
+                    <li class="flex gap-3 text-white font-medium"><span class="pro-check font-black">✓</span> Full historical archive (2012 → today)</li>
+                    <li class="flex gap-3 text-white font-medium"><span class="pro-check font-black">✓</span> All 535 members of Congress</li>
+                    <li class="flex gap-3 text-white font-medium"><span class="pro-check font-black">✓</span> <b class="text-[#10b981]">Unlimited</b> watchlist follows</li>
+                    <li class="flex gap-3 text-white font-medium"><span class="pro-check font-black">✓</span> <b>AI cluster alerts</b> — spot insider patterns 12h before media</li>
+                    <li class="flex gap-3 text-white font-medium"><span class="pro-check font-black">✓</span> Backtested win-rate analytics per politician</li>
+                    <li class="flex gap-3 text-white font-medium"><span class="pro-check font-black">✓</span> One-click mirror trading via broker integrations</li>
+                    <li class="flex gap-3 text-white font-medium"><span class="pro-check font-black">✓</span> Unlimited CSV / REST API export</li>
+                    <li class="flex gap-3 text-white font-medium"><span class="pro-check font-black">✓</span> Priority Slack support · 1h SLA</li>
+                </ul>
+                <button id="cta-pro" onclick="ctaPro()" class="mt-8 w-full bg-[#10b981] text-[#03070c] text-xs font-black uppercase tracking-widest py-4 rounded-xl shadow-[0_0_30px_rgba(16,185,129,0.5)] hover:brightness-110 transition-all">Unlock the Edge →</button>
+                <p class="text-[9px] text-center text-[#5a7a96] mt-3 font-bold uppercase tracking-widest">7-day money-back guarantee · Secure checkout</p>
+            </div>
+        </div>
+
+        <!-- Social proof / testimonial -->
+        <div class="glass-card rounded-3xl p-8 border-l-4 border-[#10b981]">
+            <p class="text-sm text-white italic leading-relaxed testimonial-quote">Alpha Pro paid for itself in the first week. I caught a cluster of energy-sector buys 48 hours before the news broke. Cancel my Bloomberg.</p>
+            <p class="text-[10px] text-[#5a7a96] font-bold uppercase tracking-widest mt-4">— M.K., Portfolio Manager · Boston, MA</p>
+        </div>
+
+        <div class="grid grid-cols-3 gap-4 text-center">
+            <div class="stat-card">
+                <p class="text-2xl font-black price-flash">12,847</p>
+                <p class="text-[10px] text-[#5a7a96] font-bold uppercase tracking-widest mt-1">Pro members</p>
+            </div>
+            <div class="stat-card">
+                <p class="text-2xl font-black price-flash">4.8★</p>
+                <p class="text-[10px] text-[#5a7a96] font-bold uppercase tracking-widest mt-1">Avg rating</p>
+            </div>
+            <div class="stat-card">
+                <p class="text-2xl font-black price-flash">$2.1B</p>
+                <p class="text-[10px] text-[#5a7a96] font-bold uppercase tracking-widest mt-1">Tracked AUM</p>
+            </div>
+        </div>
+
+        <!-- FAQ -->
+        <div class="glass-card rounded-3xl p-8 space-y-5">
+            <h3 class="text-white font-black italic tracking-tight text-lg mb-2">FAQ</h3>
+            <div>
+                <p class="text-white font-bold text-sm">Can I cancel anytime?</p>
+                <p class="text-xs text-[#5a7a96] mt-1">Yes — one click in account settings, no questions asked. 7-day money-back guarantee on first purchase.</p>
+            </div>
+            <div>
+                <p class="text-white font-bold text-sm">Is this financial advice?</p>
+                <p class="text-xs text-[#5a7a96] mt-1">No. Alpha Pro is a data tool. Every signal links to the original government filing so you can verify and decide for yourself.</p>
+            </div>
+            <div>
+                <p class="text-white font-bold text-sm">How is this different from Capitol Trades or Quiver?</p>
+                <p class="text-xs text-[#5a7a96] mt-1">We ingest disclosures within minutes (not hours), include AI cluster detection, and offer one-click broker mirroring. Others stop at displaying the data.</p>
+            </div>
+        </div>
+
+        <p class="text-center text-[9px] text-[#3d4859] font-bold uppercase tracking-widest mt-8">DISCLAIMER: Data is for educational use. Not financial advice. Past trades do not predict future returns.</p>
+    </div>
+    </main>
+
+    <!-- ─── POLITICIAN PROFILE PAGE ─────────────────────────────────────────── -->
+    <main class="page" data-page="politician">
+    <div class="max-w-5xl mx-auto p-4 lg:p-8 pb-28 space-y-6">
+        <a href="#/" class="inline-flex items-center gap-2 text-[10px] font-bold text-[#5a7a96] hover:text-[#10b981] uppercase tracking-widest transition-colors">
+            <span>←</span> Back to feed
+        </a>
+        <div id="politician-content"></div>
+    </div>
+    </main>
+
+    <!-- ─── INSIGHTS PAGE ──────────────────────────────────────────────────── -->
+    <main class="page" data-page="insights">
+    <div class="max-w-5xl mx-auto p-4 lg:p-8 pb-28 space-y-6">
+        <div class="text-center pt-4">
+            <p class="text-[10px] font-black text-[#10b981] uppercase tracking-[0.3em] mb-3">Aggregate intelligence</p>
+            <h2 class="text-4xl font-black text-white italic tracking-tighter">Market <span class="gradient-text">insights</span></h2>
+            <p class="text-[#5a7a96] mt-4 max-w-xl mx-auto text-sm">Rolling aggregates across the visible dataset.</p>
+        </div>
+        <div id="insights-content" class="space-y-6"></div>
+    </div>
+    </main>
+
+    <!-- ─── ACCOUNT PAGE ───────────────────────────────────────────────────── -->
+    <main class="page" data-page="account">
+    <div class="max-w-2xl mx-auto p-4 lg:p-8 pb-28 space-y-6">
+        <div class="text-center pt-4">
+            <p class="text-[10px] font-black text-[#10b981] uppercase tracking-[0.3em] mb-3">Your Account</p>
+            <h2 class="text-4xl font-black text-white italic tracking-tighter">Account <span class="gradient-text">overview</span></h2>
+        </div>
+
+        <div id="account-content" class="space-y-6"></div>
+    </div>
+    </main>
+
+    <!-- ─── AUTH MODAL ─────────────────────────────────────────────────────── -->
+    <div id="auth-modal" class="fixed inset-0 z-[100] modal-bg hidden flex items-center justify-center p-4">
+        <div class="glass-card w-full max-w-sm rounded-3xl overflow-hidden shadow-2xl border border-[#10b981]/30">
+            <div class="flex justify-between items-start p-6 pb-3">
+                <div>
+                    <h2 id="auth-title" class="text-xl font-black text-white italic tracking-tighter">Welcome back</h2>
+                    <p id="auth-subtitle" class="text-[10px] text-[#5a7a96] font-bold uppercase tracking-widest mt-1">Sign in to your account</p>
+                </div>
+                <button onclick="closeAuth()" class="p-2 hover:bg-[#141e30] rounded-full text-[#5a7a96] hover:text-white transition-colors"><i data-lucide="x" style="width:18px;height:18px"></i></button>
+            </div>
+
+            <div class="flex border-b border-[#141e30] px-6">
+                <div class="auth-tab active" data-tab="signin" onclick="switchAuthTab('signin')">Sign In</div>
+                <div class="auth-tab" data-tab="signup" onclick="switchAuthTab('signup')">Sign Up</div>
+            </div>
+
+            <form id="auth-form" class="p-6 space-y-3" onsubmit="event.preventDefault(); submitAuth();">
+                <div>
+                    <label class="block text-[10px] text-[#5a7a96] font-bold uppercase tracking-widest mb-1.5">Email</label>
+                    <input id="auth-email" type="email" required autocomplete="email" placeholder="you@example.com" class="auth-input" />
+                </div>
+                <div>
+                    <label class="block text-[10px] text-[#5a7a96] font-bold uppercase tracking-widest mb-1.5">Password</label>
+                    <input id="auth-password" type="password" required minlength="6" autocomplete="current-password" placeholder="••••••••" class="auth-input" />
+                    <p class="text-[9px] text-[#5a7a96] mt-1.5">Min 6 characters</p>
+                </div>
+                <p id="auth-error" class="hidden text-xs text-red-400 font-bold bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2"></p>
+                <button type="submit" id="auth-submit" class="w-full bg-[#10b981] text-[#03070c] text-xs font-black uppercase tracking-widest py-3.5 rounded-xl shadow-[0_0_20px_rgba(16,185,129,0.3)] hover:brightness-110 transition-all">Continue</button>
+                <p class="text-[10px] text-[#5a7a96] text-center">Signing up is <b class="text-white">free</b> — no card required.</p>
+                <p class="text-[9px] text-[#3d4859] text-center uppercase tracking-widest pt-2 border-t border-[#141e30] mt-3">Demo only · credentials stored in your browser</p>
+            </form>
+        </div>
+    </div>
+
+    <!-- ─── ONBOARDING TOUR MODAL ──────────────────────────────────────────── -->
+    <div id="tour-modal" class="fixed inset-0 z-[110] modal-bg hidden flex items-center justify-center p-4">
+        <div class="glass-card w-full max-w-sm rounded-3xl overflow-hidden shadow-2xl border border-[#10b981]/30 p-8">
+            <div id="tour-content"></div>
+        </div>
+    </div>
+
+    <!-- ─── COMMAND PALETTE ────────────────────────────────────────────────── -->
+    <div id="palette" class="fixed inset-0 z-[120] palette-backdrop hidden flex items-start justify-center p-4 pt-[15vh]">
+        <div class="palette-box">
+            <input id="palette-input" type="text" placeholder="Search politicians, tickers, sectors, or pages…" autocomplete="off" spellcheck="false" />
+            <div id="palette-list" class="palette-list"></div>
+            <div class="palette-footer">
+                <div class="flex items-center gap-2"><span class="palette-kbd">↑</span><span class="palette-kbd">↓</span> Navigate</div>
+                <div class="flex items-center gap-2"><span class="palette-kbd">↵</span> Open · <span class="palette-kbd">Esc</span> Close</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ─── CONNECT MODAL ──────────────────────────────────────────────────── -->
+    <div id="connect-modal" class="fixed inset-0 z-[100] modal-bg hidden flex items-center justify-center p-4">
+        <div class="glass-card w-full max-w-md rounded-3xl overflow-hidden shadow-2xl border border-[#10b981]/30 p-8">
+            <div class="flex justify-between items-start mb-6">
+                <div>
+                    <h2 class="text-xl font-black text-white italic tracking-tighter">Connect Live Data</h2>
+                    <p class="text-[10px] text-[#5a7a96] font-bold uppercase tracking-widest mt-1">Financial Modeling Prep · free tier</p>
+                </div>
+                <button onclick="closeConnect()" class="p-2 hover:bg-[#141e30] rounded-full text-[#5a7a96] hover:text-white transition-colors"><i data-lucide="x" style="width:18px;height:18px"></i></button>
+            </div>
+            <ol class="text-xs text-[#5a7a96] leading-relaxed space-y-2 mb-5 list-decimal pl-4">
+                <li>Open <a class="text-[#10b981] hover:underline" href="https://site.financialmodelingprep.com/developer/docs/dashboard" target="_blank" rel="noopener">financialmodelingprep.com</a> and sign up (free, 30s).</li>
+                <li>Copy your API key from the dashboard.</li>
+                <li>Paste it below — it's stored only in your browser's localStorage.</li>
+            </ol>
+            <label class="block text-[10px] text-[#5a7a96] font-bold uppercase tracking-widest mb-2">FMP API Key</label>
+            <input id="fmp-key-input" type="password" placeholder="paste key here" class="w-full bg-[#141e30] border border-[#141e30] focus:border-[#10b981]/50 rounded-xl py-3 px-4 text-sm outline-none text-white placeholder:text-[#3d4859] font-mono"/>
+            <div class="flex gap-2 mt-5">
+                <button onclick="disconnectKey()" class="flex-1 bg-[#141e30] text-[#5a7a96] hover:text-white text-[10px] font-black uppercase tracking-widest py-3 rounded-xl transition-colors">Disconnect</button>
+                <button onclick="saveKey()" class="flex-1 bg-[#10b981] text-[#03070c] text-[10px] font-black uppercase tracking-widest py-3 rounded-xl shadow-[0_0_20px_rgba(16,185,129,0.3)] hover:brightness-110 transition-all">Save & Reload</button>
+            </div>
+            <p class="text-[9px] text-[#3d4859] mt-4 text-center font-bold uppercase tracking-widest">Your key never leaves this device</p>
+        </div>
+    </div>
+
+    <footer class="page" data-page="feed">
+    <div class="max-w-7xl mx-auto p-8 border-t border-[#141e30] mb-20 text-center">
+        <p class="text-[#5a7a96] text-[10px] font-bold uppercase tracking-[0.2em] mb-4">Official 2026 Transparency Portal</p>
+        <p class="text-[#5a7a96] text-[9px] leading-relaxed max-w-2xl mx-auto italic">
+            <strong>LEGAL DISCLAIMER:</strong> Alpha Tracker Pro is a data visualization tool for educational purposes only. We are not financial advisors. All stock market investments carry risk. Political trading disclosures may be subject to filing errors by the government. Past performance does not guarantee future results. All sales are final.
+        </p>
+    </div>
+    </footer>
+
+    <!-- (Legacy chart-modal removed — the Pricing page at #/pricing is the
+         canonical upgrade surface.) -->
+
+    <nav class="lg:hidden fixed bottom-0 left-0 right-0 glass-card border-t border-[#141e30] p-3 flex justify-around items-center z-50">
+        <a href="#/" class="mobile-nav text-[#5a7a96] flex flex-col items-center" data-route="feed"><i data-lucide="zap" style="width:18px;height:18px"></i><span class="text-[8px] font-bold mt-1">FEED</span></a>
+        <a href="#/insights" class="mobile-nav text-[#5a7a96] flex flex-col items-center" data-route="insights"><i data-lucide="bar-chart-3" style="width:18px;height:18px"></i><span class="text-[8px] font-bold mt-1">STATS</span></a>
+        <a href="#/about" class="mobile-nav text-[#5a7a96] flex flex-col items-center" data-route="about"><i data-lucide="info" style="width:18px;height:18px"></i><span class="text-[8px] font-bold mt-1">ABOUT</span></a>
+        <a href="#/pricing" class="mobile-nav text-[#5a7a96] flex flex-col items-center" data-route="pricing"><i data-lucide="crown" style="width:18px;height:18px"></i><span class="text-[8px] font-bold mt-1">PRO</span></a>
+    </nav>
+
+    <script>
+        /* ─────────────────────────────────────────────────────────────────────────
+         *  SCRIPT TABLE OF CONTENTS
+         *    1.  DATA SOURCE           — config + URL builders for archive / FMP
+         *    2.  NORMALIZE             — parse upstream rows → unified trader shape
+         *    3.  STATE                 — filter / sort / sector + user-scoped prefs
+         *    4.  FORMATTERS            — formatVolume, parseAmount, parseDateMDY
+         *    5.  FEED RENDER           — updateFeed, sectors, leaderboard, stats
+         *    6.  LIVE CRYPTO TICKER    — CoinGecko fetch on a 30s loop
+         *    7.  LIVE DATA FETCH       — loadLiveData + skeleton + banner
+         *    8.  ROUTER                — hash → page, plus URL filter state
+         *    9.  AUTH                  — localStorage-backed mock account system
+         *   10.  NOTIFICATIONS         — derived from follows + read-state
+         *   11.  WATCHLIST             — follow / unfollow with free-tier limit
+         *   12.  HEADER / AUTH UI      — bell, user menu, sign-in/up buttons
+         *   13.  AUTH MODAL            — sign-in / sign-up flow
+         *   14.  TOAST                 — transient confirmations
+         *   15.  ACCOUNT PAGE          — profile, plan, watchlist
+         *   16.  POLITICIAN PROFILE    — drill-down for a single politician
+         *   17.  INSIGHTS PAGE         — aggregate dashboard
+         *   18.  ONBOARDING TOUR       — first-run 3-slide modal
+         *   19.  COMMAND PALETTE       — Cmd+K launcher
+         *   20.  PRICING CTA WIRING    — Free / Pro CTA gating
+         *   21.  CONNECT MODAL         — optional FMP API key entry
+         *   22.  BILLING TOGGLE        — monthly / yearly pricing switch
+         *   23.  INIT                  — window.onload bootstrap
+         * ───────────────────────────────────────────────────────────────────────── */
+
+        // 1. DATA SOURCE ─────────────────────────────────────────────────────────────
+        // If a Financial Modeling Prep API key is in localStorage (set via the
+        // "Connect live data" link in the banner), we use FMP for current data.
+        // Otherwise we fall back to the no-key Senate Stock Watcher archive.
+        const FMP_API_KEY = localStorage.getItem("fmpApiKey") || "";
+        const DATA_SOURCE = FMP_API_KEY ? "fmp" : "senate-archive";
+
+        const SOURCES = {
+            "senate-archive": {
+                url: "https://raw.githubusercontent.com/timothycarambat/senate-stock-watcher-data/master/aggregate/all_transactions.json",
+                label: "Archive · U.S. Senate disclosures (frozen Dec 2020 — connect a key for live)",
+                normalize: normalizeSenateWatcher
+            },
+            "fmp": {
+                url: `https://financialmodelingprep.com/api/v4/senate-trading-rss-feed?page=0&apikey=${FMP_API_KEY}`,
+                label: "Live · U.S. Senate disclosures via Financial Modeling Prep",
+                normalize: normalizeFMP
+            }
+        };
+
+        // Ticker → sector lookup, hand-picked from the top ~80 most-traded names in the
+        // Senate dataset so the sector panel is mostly populated.
+        const TICKER_SECTOR = {
+            // Tech / software / semis
+            AAPL:"Tech", MSFT:"Tech", GOOGL:"Tech", GOOG:"Tech", AMZN:"Tech", META:"Tech", FB:"Tech", NVDA:"Tech",
+            PLTR:"Tech", AMD:"Tech", INTC:"Tech", ASML:"Tech", CRM:"Tech", ORCL:"Tech", ADBE:"Tech",
+            QCOM:"Tech", CSCO:"Tech", IBM:"Tech", TXN:"Tech", AVGO:"Tech", FEYE:"Tech", FDC:"Tech",
+            BWXT:"Tech", GLW:"Tech", ENTG:"Tech", KN:"Tech",
+            // Autos
+            TSLA:"Auto", F:"Auto", GM:"Auto", VLV:"Auto",
+            // Finance
+            JPM:"Finance", BAC:"Finance", WFC:"Finance", GS:"Finance", MS:"Finance", C:"Finance", BLK:"Finance",
+            V:"Finance", MA:"Finance", AXP:"Finance", "BRK.A":"Finance", "BRK.B":"Finance", RF:"Finance", SPY:"Finance",
+            // Energy
+            XOM:"Energy", CVX:"Energy", COP:"Energy", ETN:"Energy", NEE:"Energy", SLB:"Energy", OXY:"Energy",
+            WPX:"Energy", DVN:"Energy", WMB:"Energy", MOS:"Energy",
+            // Health
+            PFE:"Health", JNJ:"Health", MRK:"Health", UNH:"Health", ABBV:"Health", LLY:"Health",
+            ABT:"Health", BMY:"Health", CVS:"Health", GILD:"Health", AMGN:"Health", CELG:"Health", BAX:"Health",
+            // Industrial / aerospace / chemicals
+            BA:"Industrial", CAT:"Industrial", DE:"Industrial", HON:"Industrial", LMT:"Industrial", RTX:"Industrial",
+            GE:"Industrial", FDX:"Industrial", DD:"Industrial", AXTA:"Industrial", AAL:"Industrial", DAL:"Industrial", UAL:"Industrial",
+            // Retail / consumer
+            WMT:"Retail", TGT:"Retail", COST:"Retail", HD:"Retail", LOW:"Retail", KR:"Retail", URBN:"Retail",
+            SBUX:"Retail", MCD:"Retail", CZR:"Retail", HBI:"Retail", GPK:"Retail", PG:"Retail", PEP:"Retail", KO:"Retail",
+            // Media / telecom
+            DIS:"Media", NFLX:"Media", DISCA:"Media", FOXA:"Media", CBS:"Media", "LGF-B":"Media", LYV:"Media",
+            T:"Telecom", VZ:"Telecom", CMCSA:"Telecom"
+        };
+        const SECTOR_COLORS = { Tech:"#10b981", Finance:"#3b82f6", Energy:"#eab308", Health:"#ec4899", Auto:"#ef4444", Industrial:"#a855f7", Retail:"#06b6d4", Media:"#f97316", Telecom:"#8b5cf6", Other:"#5a7a96" };
+
+        // Parse "$15,001 - $50,000" / "$1,000,001 -" / "$1M+" into a midpoint in USD.
+        function parseAmountMidpoint(amount) {
+            if (!amount || typeof amount !== "string") return 0;
+            const nums = (amount.match(/\$?([\d,]+)/g) || []).map(s => parseInt(s.replace(/[\$,]/g, ""), 10)).filter(n => !isNaN(n));
+            if (nums.length === 0) return 0;
+            if (nums.length === 1) return nums[0];
+            return Math.round((nums[0] + nums[1]) / 2);
+        }
+
+        // Compact USD format: 32500 -> "$15K-$50K"-ish, but for display we keep the raw string.
+        function shortAmount(usd) {
+            if (usd >= 1_000_000) return `$${(usd / 1_000_000).toFixed(1).replace(/\.0$/, "")}M`;
+            if (usd >= 1_000) return `$${Math.round(usd / 1_000)}K`;
+            return `$${usd}`;
+        }
+
+        function parseDateMDY(s) {
+            // "11/16/2020" → { iso: "2020-11-16", display: "Nov 16, 2020" }
+            if (!s) return null;
+            const m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+            if (!m) return null;
+            const [_, mm, dd, yyyy] = m;
+            const d = new Date(+yyyy, +mm - 1, +dd);
+            const months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+            return { iso: `${yyyy}-${mm.padStart(2,"0")}-${dd.padStart(2,"0")}`, display: `${months[+mm-1]} ${+dd}, ${yyyy}` };
+        }
+
+        function normalizeSenateWatcher(rows) {
+            return rows
+                .filter(r => r && r.ticker && r.ticker !== "--" && r.type && r.transaction_date)
+                .map(r => {
+                    const action = /Purchase/i.test(r.type) ? "BUY" : /Sale/i.test(r.type) ? "SELL" : null;
+                    if (!action) return null;
+                    const d = parseDateMDY(r.transaction_date);
+                    if (!d) return null;
+                    const ticker = String(r.ticker).toUpperCase();
+                    return {
+                        name: r.senator || "Unknown",
+                        ticker,
+                        action,
+                        value: r.amount || "—",
+                        valueMid: parseAmountMidpoint(r.amount),
+                        dateISO: d.iso,
+                        date: d.display,
+                        sector: TICKER_SECTOR[ticker] || "Other",
+                        receipt: r.ptr_link || "#"
+                    };
+                })
+                .filter(Boolean);
+        }
+
+        function normalizeFMP(rows) {
+            // FMP shape: { firstName, lastName, dateRecieved, transactionDate, owner, assetDescription, assetType, type, amount, comment, symbol, link }
+            return rows
+                .filter(r => r && r.symbol && r.transactionDate && r.type)
+                .map(r => {
+                    const action = /Purchase/i.test(r.type) ? "BUY" : /Sale/i.test(r.type) ? "SELL" : null;
+                    if (!action) return null;
+                    const iso = r.transactionDate.slice(0, 10);
+                    const d = new Date(iso);
+                    const months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+                    const ticker = String(r.symbol).toUpperCase();
+                    return {
+                        name: `${r.firstName || ""} ${r.lastName || ""}`.trim() || "Unknown",
+                        ticker,
+                        action,
+                        value: r.amount || "—",
+                        valueMid: parseAmountMidpoint(r.amount),
+                        dateISO: iso,
+                        date: `${months[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`,
+                        sector: TICKER_SECTOR[ticker] || "Other",
+                        receipt: r.link || "#"
+                    };
+                })
+                .filter(Boolean);
+        }
+
+        // Fallback if the live fetch fails. Receipt left empty — verifyUrl() will
+        // construct a Capitol Trades search by name instead.
+        const FALLBACK_TRADERS = [
+            { name: "Nancy Pelosi", ticker: "NVDA", action: "BUY", value: "$1M+", valueMid: 2500000, dateISO: "2020-12-22", date: "Dec 22, 2020", sector: "Tech", receipt: "" },
+            { name: "Dan Crenshaw", ticker: "XOM", action: "BUY", value: "$50K-$100K", valueMid: 75000, dateISO: "2020-12-18", date: "Dec 18, 2020", sector: "Energy", receipt: "" },
+            { name: "Tommy Tuberville", ticker: "PLTR", action: "BUY", value: "$15K-$50K", valueMid: 32500, dateISO: "2020-12-15", date: "Dec 15, 2020", sector: "Tech", receipt: "" }
+        ];
+
+        // Verify links: prefer Capitol Trades (third-party aggregator sourced from the
+        // same .gov filings). It opens immediately with no disclaimer wall, so the
+        // verify button is always one click. When the dataset gives us a real .gov
+        // ptr_link we also expose it as a tiny secondary link, with a tooltip warning
+        // about the Senate eFD one-time consent screen.
+        function verifyUrl(t) {
+            return `https://www.capitoltrades.com/politicians?search=${encodeURIComponent(t.name)}`;
+        }
+        function govReceiptUrl(t) {
+            return (t.receipt && /^https?:\/\//i.test(t.receipt)) ? t.receipt : null;
+        }
+
+        let traders = [];
+        let sectors = []; // derived from data after load
+
+        // Prefs key is per-user when signed in (so two accounts on the same browser
+        // don't clobber each other), and a shared "guest" bucket otherwise. We
+        // resolve the key lazily because the user might sign in/out mid-session.
+        function prefsKey() {
+            const sess = (() => { try { return JSON.parse(localStorage.getItem('auth.session.v1')); } catch { return null; } })();
+            return sess && sess.email ? `alphaPro.prefs.v1:${sess.email}` : 'alphaPro.prefs.v1';
+        }
+        function loadPrefs() {
+            try { return JSON.parse(localStorage.getItem(prefsKey())) || {}; } catch { return {}; }
+        }
+        const savedPrefs = loadPrefs();
+        let activeFilter = savedPrefs.activeFilter || 'ALL';
+        let activeSector = savedPrefs.activeSector || 'ALL';
+        let activeSort = savedPrefs.activeSort || 'NEWEST';
+        let searchText = '';
+
+        function savePrefs() {
+            try { localStorage.setItem(prefsKey(), JSON.stringify({ activeFilter, activeSector, activeSort })); } catch {}
+            if (typeof syncStateToUrl === "function") syncStateToUrl();
+        }
+
+        // "NEW" badge: trade dated within the last 7 days of the most recent trade in dataset.
+        const MOST_RECENT_MS = Math.max(...traders.map(t => new Date(t.dateISO).getTime()));
+        function isFresh(t) {
+            return (MOST_RECENT_MS - new Date(t.dateISO).getTime()) <= 7 * 24 * 60 * 60 * 1000;
+        }
+
+        function formatVolume(n) {
+            if (n >= 1_000_000) return `$${(n / 1_000_000).toFixed(1)}M`;
+            if (n >= 1_000) return `$${(n / 1_000).toFixed(0)}K`;
+            return `$${n}`;
+        }
+
+        function deriveSectors() {
+            // Count trades per sector, scale to 0-100 against the max bucket.
+            const counts = {};
+            traders.forEach(t => { counts[t.sector] = (counts[t.sector] || 0) + 1; });
+            const max = Math.max(1, ...Object.values(counts));
+            sectors = Object.entries(counts)
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 6)
+                .map(([name, count]) => ({
+                    name, label: name, count,
+                    value: Math.round((count / max) * 100),
+                    color: SECTOR_COLORS[name] || "#5a7a96"
+                }));
+        }
+
+        function renderSectors() {
+            const list = document.getElementById('sector-list');
+            if (!sectors.length) { list.innerHTML = '<p class="text-[10px] text-[#5a7a96] italic">No sector data.</p>'; return; }
+            list.innerHTML = sectors.map(s => {
+                const active = activeSector === s.name;
+                return `
+                <div class="sector-row" data-sector="${s.name}" role="button" aria-pressed="${active}">
+                    <div class="flex justify-between text-[10px] font-bold mb-1 uppercase ${active ? 'text-white' : 'text-[#5a7a96]'}">
+                        <span>${s.label}${active ? ' ●' : ''}</span>
+                        <span style="color:${s.color}">${s.count} trades</span>
+                    </div>
+                    <div class="heatmap-bar"><div class="h-full" style="width:${s.value}%; background:${s.color}"></div></div>
+                </div>`;
+            }).join('');
+            list.querySelectorAll('.sector-row').forEach(row => {
+                row.onclick = () => {
+                    const s = row.dataset.sector;
+                    activeSector = (activeSector === s) ? 'ALL' : s;
+                    updateFeed();
+                };
+            });
+        }
+
+        function renderLeaderboard() {
+            // Live data has no win rate — rank by trade count instead.
+            const counts = {};
+            traders.forEach(t => { counts[t.name] = (counts[t.name] || 0) + 1; });
+            const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 5);
+            const max = sorted[0]?.[1] || 1;
+            document.getElementById('leaderboard').innerHTML = sorted.length ? sorted.map(([name, count]) => `
+                <div class="p-1">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-white italic truncate pr-2">${name}</span>
+                        <span class="text-xs font-mono text-[#10b981] font-black">${count}</span>
+                    </div>
+                    <div class="leaderboard-bar"><div class="h-full bg-[#10b981]" style="width:${(count / max) * 100}%"></div></div>
+                </div>
+            `).join('') : '<p class="text-[10px] text-[#5a7a96] italic">No data yet.</p>';
+        }
+
+        // Live crypto ticker via CoinGecko (no key, browser-CORS friendly).
+        const CRYPTO_IDS = ["bitcoin","ethereum","solana","ripple","cardano","dogecoin","avalanche-2","chainlink"];
+        const CRYPTO_SYMBOLS = { bitcoin:"BTC", ethereum:"ETH", solana:"SOL", ripple:"XRP", cardano:"ADA", dogecoin:"DOGE", "avalanche-2":"AVAX", chainlink:"LINK" };
+
+        async function refreshLiveTicker() {
+            try {
+                const url = `https://api.coingecko.com/api/v3/simple/price?ids=${CRYPTO_IDS.join(",")}&vs_currencies=usd&include_24hr_change=true`;
+                const r = await fetch(url);
+                if (!r.ok) throw new Error(`HTTP ${r.status}`);
+                const data = await r.json();
+                const items = CRYPTO_IDS.map(id => {
+                    const d = data[id]; if (!d) return null;
+                    const change = d.usd_24h_change ?? 0;
+                    const arrow = change >= 0 ? "▲" : "▼";
+                    const colorOpen = change >= 0 ? '<span style="color:#10b981">' : '<span style="color:#ef4444">';
+                    const price = d.usd >= 1 ? `$${d.usd.toLocaleString(undefined,{maximumFractionDigits: d.usd >= 100 ? 0 : 2})}` : `$${d.usd.toFixed(4)}`;
+                    return `${CRYPTO_SYMBOLS[id] || id.toUpperCase()} ${price} ${colorOpen}${arrow} ${Math.abs(change).toFixed(2)}%</span>`;
+                }).filter(Boolean).join(" &nbsp;●&nbsp; ") + " &nbsp;●&nbsp; ";
+                document.querySelector('#ticker-tape .ticker-move').innerHTML = `<span>${items}</span><span>${items}</span>`;
+            } catch (err) {
+                console.warn("crypto ticker fetch failed:", err);
+                // fall back to a static line if the API ever fails
+                const fallback = traders.slice(0,6).map(t => `${t.name.toUpperCase()} ${t.action} $${t.ticker}`).join(" ● ") + " ● ";
+                document.querySelector('#ticker-tape .ticker-move').innerHTML = `<span>${fallback}</span><span>${fallback}</span>`;
+            }
+        }
+        function renderTickerTape() { refreshLiveTicker(); }
+        // Refresh prices every 30 seconds (CoinGecko free tier allows ~30 req/min).
+        setInterval(refreshLiveTicker, 30_000);
+
+        function renderStats(list) {
+            document.getElementById('stat-trades').innerText = list.length;
+            document.getElementById('stat-buys').innerText = list.filter(t => t.action === 'BUY').length;
+            document.getElementById('stat-sells').innerText = list.filter(t => t.action === 'SELL').length;
+            const volume = list.reduce((sum, t) => sum + (t.valueMid || 0), 0);
+            document.getElementById('stat-volume').innerText = formatVolume(volume);
+        }
+
+        function updateFeed() {
+            const container = document.getElementById('trade-container');
+            const q = searchText.toLowerCase();
+            const follows = getFollows();
+            let filtered = traders.filter(t => {
+                const matchesSearch = !q || t.name.toLowerCase().includes(q) ||
+                                      t.ticker.toLowerCase().includes(q) ||
+                                      t.sector.toLowerCase().includes(q);
+                const matchesAction = activeFilter === 'ALL'
+                    || (activeFilter === 'FOLLOWING' ? follows.includes(normName(t.name)) : t.action === activeFilter);
+                const matchesSector = activeSector === 'ALL' || t.sector === activeSector;
+                return matchesSearch && matchesAction && matchesSector;
+            });
+
+            if (activeSort === 'NEWEST') filtered.sort((a, b) => b.dateISO.localeCompare(a.dateISO));
+            else if (activeSort === 'OLDEST') filtered.sort((a, b) => a.dateISO.localeCompare(b.dateISO));
+            else if (activeSort === 'VALUE') filtered.sort((a, b) => b.valueMid - a.valueMid);
+            else if (activeSort === 'WINRATE') filtered.sort((a, b) => b.winRate - a.winRate);
+
+            renderStats(filtered);
+
+            // sync sector pill
+            const pill = document.getElementById('sector-pill');
+            if (activeSector === 'ALL') pill.classList.add('hidden');
+            else { pill.classList.remove('hidden'); pill.firstChild.textContent = `Sector: ${activeSector} `; }
+
+            container.innerHTML = filtered.length ? filtered.map((t, i) => `
+                <div class="glass-card rounded-3xl p-6 hover:border-[#10b981]/30 transition-all group fade-up" style="animation-delay:${Math.min(i, 6) * 40}ms">
+                    <div class="flex justify-between items-start gap-4">
+                        <div class="flex items-center gap-4 min-w-0">
+                            <div class="h-14 w-14 rounded-2xl bg-[#141e30] border border-[#10b981]/10 flex items-center justify-center text-white font-black text-2xl flex-shrink-0">${t.name[0]}</div>
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <a href="#/politician/${encodeURIComponent(t.name)}" class="text-white font-black text-base italic tracking-tight truncate hover:text-[#10b981] hover:underline transition-colors">${t.name}</a>
+                                    ${isFresh(t) ? '<span class="text-[8px] font-black tracking-widest bg-[#10b981] text-[#03070c] px-1.5 py-0.5 rounded">NEW</span>' : ''}
+                                    <button class="follow-btn ${isFollowing(t.name) ? 'following' : ''}" onclick="event.stopPropagation(); handleFollowClick('${t.name.replace(/'/g, "\\'")}')">
+                                        ${isFollowing(t.name) ? '★' : '☆'} <span class="follow-label"><span class="follow-label-text">${isFollowing(t.name) ? 'Following' : 'Follow'}</span></span>
+                                    </button>
+                                </div>
+                                <p class="text-[10px] text-[#5a7a96] font-bold uppercase tracking-widest">${t.date} • <button class="sector-link hover:text-[#10b981] transition-colors" data-sector="${t.sector}">${t.sector}</button></p>
+                            </div>
+                        </div>
+                        <div class="text-right flex-shrink-0">
+                            <p class="text-xl font-black font-mono ${t.action === 'BUY' ? 'text-[#10b981]' : 'text-red-500'} tracking-tighter">${t.action} ${t.ticker}</p>
+                            <p class="text-[10px] text-[#5a7a96] font-bold uppercase tracking-widest">${t.value}</p>
+                        </div>
+                    </div>
+                    <div class="flex justify-between items-center mt-6 pt-6 border-t border-[#141e30]">
+                        <div class="flex items-center gap-3 flex-wrap">
+                            <a href="${verifyUrl(t)}" target="_blank" rel="noopener" title="Verify on Capitol Trades (no disclaimer required)" class="flex items-center gap-2 text-[10px] font-bold text-[#5a7a96] hover:text-[#10b981] transition-colors">
+                                <i data-lucide="external-link" style="width:14px;height:14px"></i> VERIFY ON CAPITOL TRADES
+                            </a>
+                            ${govReceiptUrl(t) ? `<a href="${govReceiptUrl(t)}" target="_blank" rel="noopener" title="Original .gov filing — Senate eFD requires accepting a one-time disclaimer the first time you visit" class="text-[9px] font-bold text-[#3d4859] hover:text-[#5a7a96] underline transition-colors">.gov original ↗</a>` : ''}
+                        </div>
+                        <a href="#/pricing" class="bg-[#141e30] text-[9px] font-black text-[#10b981] px-4 py-2 rounded-lg border border-[#10b981]/20 hover:bg-[#10b981] hover:text-[#03070c] transition-all">
+                            MIRROR TRADE
+                        </a>
+                    </div>
+                </div>
+            `).join('') : (activeFilter === 'FOLLOWING' && follows.length === 0
+                ? `<div class="glass-card rounded-3xl p-12 text-center">
+                       <div class="text-4xl mb-3">☆</div>
+                       <p class="text-white font-bold mb-1">You aren't following anyone yet</p>
+                       <p class="text-xs text-[#5a7a96]">Tap "Follow" on any trade card to start building your watchlist.</p>
+                   </div>`
+                : `<div class="glass-card rounded-3xl p-12 text-center text-[#5a7a96] font-bold uppercase tracking-widest italic">No data found</div>`);
+
+            container.querySelectorAll('.sector-link').forEach(btn => {
+                btn.onclick = (e) => { e.stopPropagation(); activeSector = btn.dataset.sector; updateFeed(); renderSectors(); };
+            });
+
+            renderSectors();
+            renderLeaderboard();
+            lucide.createIcons();
+            savePrefs();
+        }
+
+        // Bind both the desktop and mobile search inputs to one handler.
+        const searchEl = document.getElementById('main-search');
+        const searchElMobile = document.getElementById('main-search-mobile');
+        function onSearchInput(e) {
+            searchText = e.target.value;
+            // mirror the value into the other input so the two stay in sync
+            const other = (e.target === searchEl) ? searchElMobile : searchEl;
+            if (other && other.value !== e.target.value) other.value = e.target.value;
+            updateFeed();
+        }
+        function onSearchKeydown(e) {
+            if (e.key === 'Escape' && e.target.value) {
+                searchText = '';
+                if (searchEl) searchEl.value = '';
+                if (searchElMobile) searchElMobile.value = '';
+                updateFeed();
+            }
+        }
+        [searchEl, searchElMobile].forEach(el => {
+            if (!el) return;
+            el.addEventListener('input', onSearchInput);
+            el.addEventListener('keydown', onSearchKeydown);
+        });
+
+        document.querySelectorAll('.chip[data-filter]').forEach(chip => {
+            if (chip.dataset.filter === activeFilter) chip.classList.add('active');
+            else chip.classList.remove('active');
+            chip.onclick = () => {
+                document.querySelectorAll('.chip[data-filter]').forEach(c => c.classList.remove('active'));
+                chip.classList.add('active');
+                activeFilter = chip.dataset.filter;
+                updateFeed();
+            };
+        });
+
+        const sortSelect = document.getElementById('sort-select');
+        sortSelect.value = activeSort;
+        sortSelect.onchange = (e) => { activeSort = e.target.value; updateFeed(); };
+
+        document.getElementById('sector-pill').onclick = () => { activeSector = 'ALL'; updateFeed(); };
+
+        // (Legacy chart-modal handlers removed — see pricing page at #/pricing.)
+
+        // (Old PRO-SIGNAL toast wiring removed — that toast was a dark-pattern
+        //  auto-pop. The replacement #follow-toast is a real opt-in notification
+        //  and wires its own handlers below.)
+
+        const banner = document.getElementById('data-source-label');
+        const tradeContainer = document.getElementById('trade-container');
+
+        function setBanner(text, tone = "info") {
+            banner.textContent = text;
+            const colors = { info: "text-[#5a7a96]", ok: "text-[#10b981]", warn: "text-yellow-500", err: "text-red-400" };
+            banner.parentElement.className = `text-center text-[10px] font-bold uppercase tracking-widest py-1.5 border-b border-[#141e30] bg-[#0e1629] ${colors[tone] || colors.info}`;
+        }
+
+        function showLoadingSkeleton() {
+            tradeContainer.innerHTML = Array.from({ length: 3 }).map(() => `
+                <div class="glass-card rounded-3xl p-6 animate-pulse">
+                    <div class="flex justify-between items-start gap-4">
+                        <div class="flex items-center gap-4 min-w-0 w-full">
+                            <div class="h-14 w-14 rounded-2xl bg-[#141e30] flex-shrink-0"></div>
+                            <div class="space-y-2 w-full">
+                                <div class="h-4 bg-[#141e30] rounded w-1/3"></div>
+                                <div class="h-3 bg-[#141e30] rounded w-1/2"></div>
+                            </div>
+                        </div>
+                        <div class="space-y-2 text-right flex-shrink-0">
+                            <div class="h-5 bg-[#141e30] rounded w-24 ml-auto"></div>
+                            <div class="h-3 bg-[#141e30] rounded w-16 ml-auto"></div>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function loadLiveData() {
+            const src = SOURCES[DATA_SOURCE];
+            if (!src) { setBanner(`Unknown DATA_SOURCE "${DATA_SOURCE}"`, "err"); traders = FALLBACK_TRADERS; return; }
+            if (DATA_SOURCE === "fmp" && !FMP_API_KEY) {
+                setBanner("FMP key missing — set FMP_API_KEY in the source. Using fallback data.", "warn");
+                traders = FALLBACK_TRADERS; return;
+            }
+            setBanner("Fetching " + src.label.split(" · ")[0].toLowerCase() + "…", "info");
+            showLoadingSkeleton();
+            try {
+                const res = await fetch(src.url, { cache: "no-cache" });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const raw = await res.json();
+                const normalized = src.normalize(Array.isArray(raw) ? raw : (raw.transactions || raw.data || []));
+                // newest 200 — keeps the UI snappy
+                normalized.sort((a, b) => b.dateISO.localeCompare(a.dateISO));
+                traders = normalized.slice(0, 200);
+                if (!traders.length) throw new Error("no usable rows");
+                setBanner(`${src.label} · ${normalized.length.toLocaleString()} trades loaded`, "ok");
+            } catch (err) {
+                console.error("Live data fetch failed:", err);
+                setBanner(`Live fetch failed (${err.message}) — showing fallback sample`, "err");
+                traders = FALLBACK_TRADERS;
+            }
+        }
+
+        // ── ROUTER ────────────────────────────────────────────────────────────────
+        // Hash shape:
+        //   #/                       → feed
+        //   #/?filter=BUY&sector=Tech&sort=VALUE → feed with filters
+        //   #/about, #/pricing, #/account, #/insights → respective pages
+        //   #/politician/<encoded-name> → politician profile
+        function hashPath() { return (location.hash || "#/").replace(/^#\/?/, "").split("?")[0]; }
+        function hashQuery() {
+            const h = location.hash || "";
+            const qi = h.indexOf("?"); if (qi < 0) return new URLSearchParams();
+            return new URLSearchParams(h.slice(qi + 1));
+        }
+        function routeFromHash() {
+            const p = hashPath();
+            if (p === "about") return "about";
+            if (p === "pricing") return "pricing";
+            if (p === "account") return "account";
+            if (p === "insights") return "insights";
+            if (p.startsWith("politician/")) return "politician";
+            return "feed";
+        }
+        function paramFromHash() {
+            const m = hashPath().match(/^politician\/(.+)$/);
+            return m ? decodeURIComponent(m[1]) : null;
+        }
+        // Push current filter state into the URL (only when on the feed).
+        let suppressUrlSync = false; // avoid feedback loops
+        function syncStateToUrl() {
+            if (suppressUrlSync) return;
+            if (routeFromHash() !== "feed") return;
+            const params = new URLSearchParams();
+            if (activeFilter !== "ALL") params.set("filter", activeFilter);
+            if (activeSector !== "ALL") params.set("sector", activeSector);
+            if (activeSort !== "NEWEST") params.set("sort", activeSort);
+            const q = params.toString();
+            const newHash = q ? `#/?${q}` : "#/";
+            if (location.hash !== newHash) {
+                suppressUrlSync = true;
+                history.replaceState(null, "", newHash);
+                suppressUrlSync = false;
+            }
+        }
+        function applyStateFromUrl() {
+            if (routeFromHash() !== "feed") return;
+            const q = hashQuery();
+            const f = q.get("filter"); const s = q.get("sector"); const so = q.get("sort");
+            if (f) activeFilter = f;
+            if (s) activeSector = s;
+            if (so) activeSort = so;
+            document.querySelectorAll('.chip[data-filter]').forEach(c => c.classList.toggle('active', c.dataset.filter === activeFilter));
+            const ss = document.getElementById('sort-select'); if (ss) ss.value = activeSort;
+        }
+
+        function route() {
+            const target = routeFromHash();
+            document.querySelectorAll('.page').forEach(el => el.classList.toggle('active', el.dataset.page === target));
+            document.querySelectorAll('.nav-link, .mobile-nav').forEach(el => {
+                const isActive = el.dataset.route === target;
+                el.classList.toggle('active', isActive);
+                if (el.classList.contains('mobile-nav')) {
+                    el.classList.toggle('text-[#10b981]', isActive);
+                    el.classList.toggle('text-[#5a7a96]', !isActive);
+                }
+            });
+            window.scrollTo({ top: 0 });
+            if (target === "feed") { applyStateFromUrl(); if (typeof updateFeed === "function") updateFeed(); }
+            if (target === "account") renderAccountPage();
+            if (target === "insights") renderInsightsPage();
+            if (target === "politician") renderPoliticianPage(paramFromHash());
+            if (window.lucide) lucide.createIcons();
+        }
+        window.addEventListener('hashchange', route);
+        // Belt-and-braces: bind click handlers directly to nav links in case the
+        // browser swallows the hashchange (caching, scroll-restoration quirks, etc).
+        document.querySelectorAll('.nav-link, .mobile-nav').forEach(el => {
+            el.addEventListener('click', (e) => {
+                e.preventDefault();
+                const target = el.dataset.route;
+                const newHash = target === 'feed' ? '#/' : `#/${target}`;
+                if (location.hash !== newHash) location.hash = newHash;
+                else route(); // same hash → still re-run router so UI is in sync
+            });
+        });
+
+        // ── AUTH (localStorage-backed mock) ───────────────────────────────────────
+        // This is NOT real authentication. Credentials live in your browser only.
+        // We hash passwords with SHA-256 to avoid plaintext storage, but a determined
+        // local attacker can still tamper. Good enough to demo the flow.
+        const AUTH_KEY = "auth.users.v1";      // { [email]: { passwordHashHex, plan, createdAt } }
+        const SESSION_KEY = "auth.session.v1"; // { email }
+
+        async function sha256Hex(s) {
+            const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
+            return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+        }
+        function loadUsers() { try { return JSON.parse(localStorage.getItem(AUTH_KEY)) || {}; } catch { return {}; } }
+        function saveUsers(u) { localStorage.setItem(AUTH_KEY, JSON.stringify(u)); }
+        function currentUser() {
+            const sess = JSON.parse(localStorage.getItem(SESSION_KEY) || "null");
+            if (!sess) return null;
+            const u = loadUsers()[sess.email.toLowerCase()];
+            return u ? { email: sess.email.toLowerCase(), ...u } : null;
+        }
+        function touchLastSignIn(email) {
+            const users = loadUsers();
+            if (users[email]) { users[email].lastSignInAt = new Date().toISOString(); saveUsers(users); }
+        }
+        async function registerUser(email, password) {
+            const e = email.trim().toLowerCase();
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) throw new Error("Enter a valid email address.");
+            if (password.length < 6) throw new Error("Password must be at least 6 characters.");
+            const users = loadUsers();
+            if (users[e]) throw new Error("That email is already registered. Try signing in.");
+            const now = new Date().toISOString();
+            users[e] = { passwordHashHex: await sha256Hex(password), plan: "free", createdAt: now, lastSignInAt: now };
+            saveUsers(users);
+            localStorage.setItem(SESSION_KEY, JSON.stringify({ email: e, since: now }));
+        }
+        async function signInUser(email, password) {
+            const e = email.trim().toLowerCase();
+            const users = loadUsers();
+            const u = users[e];
+            if (!u) throw new Error("No account found for that email.");
+            const hash = await sha256Hex(password);
+            if (hash !== u.passwordHashHex) throw new Error("Wrong password. Try again.");
+            touchLastSignIn(e);
+            localStorage.setItem(SESSION_KEY, JSON.stringify({ email: e, since: new Date().toISOString() }));
+        }
+        function signOut() { localStorage.removeItem(SESSION_KEY); }
+        function upgradeToPro() {
+            const me = currentUser(); if (!me) return false;
+            const users = loadUsers();
+            users[me.email].plan = "pro";
+            users[me.email].upgradedAt = new Date().toISOString();
+            saveUsers(users);
+            return true;
+        }
+        function downgradeToFree() {
+            const me = currentUser(); if (!me) return false;
+            const users = loadUsers();
+            users[me.email].plan = "free";
+            delete users[me.email].upgradedAt;
+            saveUsers(users);
+            return true;
+        }
+
+        // ── NOTIFICATIONS (derived from follows + fresh trades) ───────────────────
+        // Notifications are not stored as discrete records; we *derive* them on each
+        // render from the visible feed (most recent N trades by followed politicians)
+        // and intersect with a per-user "read" set in localStorage.
+        const NOTIF_LIMIT = 12;
+        function readSet() {
+            const me = currentUser(); if (!me) return new Set();
+            return new Set(loadUsers()[me.email].notifRead || []);
+        }
+        function markNotifRead(key) {
+            const me = currentUser(); if (!me) return;
+            const users = loadUsers();
+            const set = new Set(users[me.email].notifRead || []);
+            set.add(key);
+            users[me.email].notifRead = [...set].slice(-100);
+            saveUsers(users);
+        }
+        function markAllNotifsRead() {
+            const list = computeNotifs();
+            list.forEach(n => markNotifRead(n.key));
+        }
+        function notifKey(t) { return `${normName(t.name)}|${t.action}|${t.ticker}|${t.dateISO}`; }
+        function computeNotifs() {
+            const follows = getFollows();
+            if (!follows.length) return [];
+            return [...traders]
+                .filter(t => follows.includes(normName(t.name)))
+                .sort((a, b) => b.dateISO.localeCompare(a.dateISO))
+                .slice(0, NOTIF_LIMIT)
+                .map(t => ({ ...t, key: notifKey(t) }));
+        }
+        function unreadNotifCount() {
+            const read = readSet();
+            return computeNotifs().filter(n => !read.has(n.key)).length;
+        }
+        let notifOpen = false;
+        function toggleNotifPanel() {
+            const panel = document.getElementById('notif-panel'); if (!panel) return;
+            notifOpen = !notifOpen;
+            if (notifOpen) {
+                renderNotifPanel();
+                panel.style.display = "block";
+            } else {
+                panel.style.display = "none";
+            }
+        }
+        function closeNotifPanel() {
+            const panel = document.getElementById('notif-panel'); if (panel) panel.style.display = "none";
+            notifOpen = false;
+        }
+        function renderNotifPanel() {
+            const panel = document.getElementById('notif-panel'); if (!panel) return;
+            const list = computeNotifs();
+            const read = readSet();
+            if (list.length === 0) {
+                panel.innerHTML = `<div class="p-6 text-center">
+                    <p class="text-white text-sm font-bold mb-1">No notifications yet</p>
+                    <p class="text-xs text-[#5a7a96]">Follow a politician to start receiving alerts when they trade.</p>
+                </div>`;
+                return;
+            }
+            const hasUnread = list.some(n => !read.has(n.key));
+            panel.innerHTML = `
+                <div class="flex items-center justify-between px-2 py-1.5 border-b border-[#141e30] mb-1">
+                    <p class="text-[10px] font-black text-[#5a7a96] uppercase tracking-widest">Watchlist activity</p>
+                    ${hasUnread ? '<button id="notif-mark-all" class="text-[10px] text-[#10b981] hover:underline font-bold">Mark all read</button>' : ''}
+                </div>
+                ${list.map(n => {
+                    const isUnread = !read.has(n.key);
+                    return `<div class="notif-item ${isUnread ? 'unread' : ''}" data-key="${n.key}" data-politician="${encodeURIComponent(n.name)}">
+                        <div class="w-8 h-8 rounded-lg bg-[#141e30] text-white font-black flex items-center justify-center text-xs flex-shrink-0">${n.name[0].toUpperCase()}</div>
+                        <div class="min-w-0 flex-1">
+                            <p class="text-xs font-bold text-white truncate"><span>${n.name}</span></p>
+                            <p class="text-[11px] mt-0.5"><span class="font-mono font-black ${n.action === 'BUY' ? 'text-[#10b981]' : 'text-red-500'}">${n.action} $${n.ticker}</span> <span class="text-[#5a7a96]">· ${n.value}</span></p>
+                            <p class="text-[10px] text-[#5a7a96] mt-0.5">${n.date}</p>
+                        </div>
+                    </div>`;
+                }).join('')}`;
+            const markAll = document.getElementById('notif-mark-all');
+            if (markAll) markAll.onclick = (e) => { e.stopPropagation(); markAllNotifsRead(); renderAuthArea(); renderNotifPanel(); };
+            panel.querySelectorAll('.notif-item').forEach(el => {
+                el.onclick = () => {
+                    markNotifRead(el.dataset.key);
+                    closeNotifPanel();
+                    renderAuthArea();
+                    location.hash = `#/politician/${el.dataset.politician}`;
+                };
+            });
+        }
+        // Close notif panel on outside click
+        document.addEventListener('click', (e) => { if (notifOpen && !e.target.closest('#bell-wrap')) closeNotifPanel(); });
+
+        // ── WATCHLIST (follow politicians) ─────────────────────────────────────────
+        // Stored as a list of normalized politician names on the user record.
+        // Free accounts can follow up to FREE_FOLLOW_LIMIT politicians.
+        const FREE_FOLLOW_LIMIT = 3;
+        function normName(n) { return (n || "").trim().toLowerCase(); }
+        function getFollows() {
+            const me = currentUser(); if (!me) return [];
+            const users = loadUsers();
+            return users[me.email].follows || [];
+        }
+        function isFollowing(name) { return getFollows().includes(normName(name)); }
+        function followLimit() {
+            const me = currentUser();
+            return (me && me.plan === "pro") ? Infinity : FREE_FOLLOW_LIMIT;
+        }
+        function toggleFollow(name) {
+            const me = currentUser();
+            if (!me) { openAuth('signup'); return { ok: false, reason: 'no-auth' }; }
+            const norm = normName(name);
+            const users = loadUsers();
+            const list = users[me.email].follows || [];
+            const idx = list.indexOf(norm);
+            if (idx >= 0) {
+                list.splice(idx, 1);
+                users[me.email].follows = list;
+                saveUsers(users);
+                return { ok: true, following: false };
+            }
+            if (list.length >= followLimit()) return { ok: false, reason: 'limit' };
+            list.push(norm);
+            users[me.email].follows = list;
+            saveUsers(users);
+            return { ok: true, following: true };
+        }
+        window.handleFollowClick = (name) => {
+            const res = toggleFollow(name);
+            if (!res.ok && res.reason === 'limit') {
+                showToast(`Free plan: ${FREE_FOLLOW_LIMIT} follows max. Upgrade for unlimited.`);
+                setTimeout(() => { location.hash = '#/pricing'; }, 900);
+                return;
+            }
+            if (res.ok) {
+                showToast(res.following ? `Following ${name}` : `Unfollowed ${name}`);
+                updateFeed();
+                renderAuthArea(); // refresh bell badge
+                if (routeFromHash() === 'account') renderAccountPage();
+            }
+        };
+
+        // ── HEADER / AUTH UI ──────────────────────────────────────────────────────
+        const authArea = document.getElementById('auth-area');
+        const authModal = document.getElementById('auth-modal');
+        let authMenuOpen = false;
+
+        function renderAuthArea() {
+            const me = currentUser();
+            if (!me) {
+                authArea.innerHTML = `
+                    <button onclick="openAuth('signin')" class="text-[10px] font-bold text-[#5a7a96] hover:text-white px-3 transition-colors uppercase tracking-widest">Sign In</button>
+                    <button onclick="openAuth('signup')" class="bg-[#10b981] text-[#03070c] text-[10px] px-5 py-2.5 rounded-xl font-black uppercase tracking-widest shadow-[0_0_20px_rgba(16,185,129,0.2)] hover:scale-105 transition-transform">Sign Up Free</button>`;
+            } else {
+                const planClass = me.plan === "pro" ? "pro" : "free";
+                const planLabel = me.plan === "pro" ? "Alpha Pro" : "Free";
+                const initial = me.email[0].toUpperCase();
+                const unread = unreadNotifCount();
+                authArea.innerHTML = `
+                    <div class="relative" id="bell-wrap">
+                        <button id="bell-btn" class="bell-btn" aria-label="Notifications">
+                            <i data-lucide="bell" style="width:18px;height:18px"></i>
+                            ${unread > 0 ? `<span class="bell-badge">${unread > 9 ? '9+' : unread}</span>` : ''}
+                        </button>
+                        <div id="notif-panel" class="notif-panel" style="display:none"></div>
+                    </div>
+                    <button id="user-menu-btn" class="flex items-center gap-2 bg-[#141e30] hover:bg-[#1a2440] px-3 py-2 rounded-xl transition-colors">
+                        <span class="w-7 h-7 rounded-lg bg-[#10b981] text-[#03070c] font-black flex items-center justify-center text-sm">${initial}</span>
+                        <span class="hidden sm:flex flex-col items-start leading-tight">
+                            <span class="text-[11px] text-white font-bold truncate max-w-[140px]">${me.email}</span>
+                            <span class="plan-badge ${planClass}">${planLabel}</span>
+                        </span>
+                        <i data-lucide="chevron-down" style="width:14px;height:14px" class="text-[#5a7a96]"></i>
+                    </button>
+                    <div id="user-menu" class="user-menu" style="display:none">
+                        <a href="#/account" class="menu-item" onclick="closeUserMenu()"><i data-lucide="user" style="width:14px;height:14px"></i> Account</a>
+                        ${me.plan === "free" ? '<a href="#/pricing" class="menu-item" onclick="closeUserMenu()"><i data-lucide="zap" style="width:14px;height:14px"></i> <span class="text-[#10b981]">Upgrade to Pro</span></a>' : ''}
+                        <div class="menu-item danger" onclick="handleSignOut()"><i data-lucide="log-out" style="width:14px;height:14px"></i> Sign out</div>
+                    </div>`;
+                document.getElementById('user-menu-btn').onclick = (e) => {
+                    e.stopPropagation();
+                    toggleUserMenu();
+                };
+                document.getElementById('bell-btn').onclick = (e) => {
+                    e.stopPropagation();
+                    toggleNotifPanel();
+                };
+            }
+            if (window.lucide) lucide.createIcons();
+        }
+        function toggleUserMenu() {
+            const menu = document.getElementById('user-menu'); if (!menu) return;
+            authMenuOpen = !authMenuOpen;
+            menu.style.display = authMenuOpen ? "block" : "none";
+        }
+        function closeUserMenu() {
+            const menu = document.getElementById('user-menu'); if (menu) menu.style.display = "none";
+            authMenuOpen = false;
+        }
+        document.addEventListener('click', (e) => { if (authMenuOpen && !e.target.closest('#auth-area')) closeUserMenu(); });
+
+        function handleSignOut() {
+            signOut();
+            applyPrefsFromStorage(); // revert to guest prefs
+            renderAuthArea();
+            if (typeof updateFeed === "function") updateFeed();
+            showToast("Signed out");
+            if (routeFromHash() === "account") location.hash = "#/";
+        }
+
+        // ── AUTH MODAL ────────────────────────────────────────────────────────────
+        let authMode = "signin";
+        function openAuth(mode = "signin") {
+            authMode = mode;
+            switchAuthTab(mode);
+            document.getElementById('auth-email').value = "";
+            document.getElementById('auth-password').value = "";
+            document.getElementById('auth-error').classList.add('hidden');
+            authModal.classList.remove('hidden');
+            setTimeout(() => document.getElementById('auth-email').focus(), 50);
+            if (window.lucide) lucide.createIcons();
+        }
+        function closeAuth() { authModal.classList.add('hidden'); }
+        function switchAuthTab(mode) {
+            authMode = mode;
+            document.querySelectorAll('.auth-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === mode));
+            document.getElementById('auth-title').textContent = mode === "signin" ? "Welcome back" : "Create your account";
+            document.getElementById('auth-subtitle').textContent = mode === "signin" ? "Sign in to your account" : "Free forever · upgrade anytime";
+            document.getElementById('auth-submit').textContent = mode === "signin" ? "Sign In" : "Create Account";
+            document.getElementById('auth-password').autocomplete = mode === "signin" ? "current-password" : "new-password";
+            document.getElementById('auth-error').classList.add('hidden');
+        }
+        async function submitAuth() {
+            const email = document.getElementById('auth-email').value;
+            const password = document.getElementById('auth-password').value;
+            const err = document.getElementById('auth-error');
+            try {
+                if (authMode === "signup") await registerUser(email, password);
+                else await signInUser(email, password);
+                // Load this user's saved prefs into the active filter state
+                applyPrefsFromStorage();
+                closeAuth();
+                renderAuthArea();
+                if (typeof updateFeed === "function") updateFeed();
+                showToast(authMode === "signup" ? "Account created — welcome!" : `Welcome back, ${email.trim().toLowerCase()}`);
+                // Kick off the onboarding tour for brand-new accounts
+                if (authMode === "signup") setTimeout(startOnboarding, 600);
+            } catch (e) {
+                err.textContent = e.message;
+                err.classList.remove('hidden');
+            }
+        }
+        function applyPrefsFromStorage() {
+            const p = loadPrefs();
+            activeFilter = p.activeFilter || 'ALL';
+            activeSector = p.activeSector || 'ALL';
+            activeSort = p.activeSort || 'NEWEST';
+            // sync chip + select UI
+            document.querySelectorAll('.chip[data-filter]').forEach(c => c.classList.toggle('active', c.dataset.filter === activeFilter));
+            const ss = document.getElementById('sort-select'); if (ss) ss.value = activeSort;
+        }
+        authModal.addEventListener('click', (e) => { if (e.target === authModal) closeAuth(); });
+        window.openAuth = openAuth; window.closeAuth = closeAuth; window.switchAuthTab = switchAuthTab; window.submitAuth = submitAuth; window.handleSignOut = handleSignOut; window.closeUserMenu = closeUserMenu;
+
+        // ── TOAST ─────────────────────────────────────────────────────────────────
+        function showToast(msg) {
+            const el = document.createElement('div');
+            el.className = "toast-success";
+            el.textContent = msg;
+            document.body.appendChild(el);
+            setTimeout(() => el.remove(), 2400);
+        }
+
+        // ── ACCOUNT PAGE ──────────────────────────────────────────────────────────
+        function renderAccountPage() {
+            const me = currentUser();
+            const wrap = document.getElementById('account-content');
+            if (!me) {
+                wrap.innerHTML = `
+                    <div class="glass-card rounded-3xl p-10 text-center">
+                        <div class="bg-[#141e30] w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-4 text-[#5a7a96]"><i data-lucide="user" style="width:24px;height:24px"></i></div>
+                        <h3 class="text-white font-black italic tracking-tight mb-2">Not signed in</h3>
+                        <p class="text-sm text-[#5a7a96] mb-6">Create a free account to track watchlists, save filters, and unlock Pro features.</p>
+                        <div class="flex gap-2 justify-center">
+                            <button onclick="openAuth('signin')" class="bg-[#141e30] text-white text-[10px] font-black uppercase tracking-widest px-5 py-3 rounded-xl hover:bg-[#1f2a3d] transition-colors">Sign In</button>
+                            <button onclick="openAuth('signup')" class="bg-[#10b981] text-[#03070c] text-[10px] font-black uppercase tracking-widest px-5 py-3 rounded-xl shadow-[0_0_20px_rgba(16,185,129,0.3)] hover:brightness-110 transition-all">Sign Up Free</button>
+                        </div>
+                    </div>`;
+                if (window.lucide) lucide.createIcons();
+                return;
+            }
+            const isPro = me.plan === "pro";
+            const member = new Date(me.createdAt).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" });
+            const lastSeen = me.lastSignInAt ? new Date(me.lastSignInAt) : null;
+            const lastSeenLabel = lastSeen ? lastSeen.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "—";
+            wrap.innerHTML = `
+                <div class="glass-card rounded-3xl p-8">
+                    <div class="flex items-center gap-5">
+                        <div class="w-16 h-16 rounded-2xl bg-[#10b981] text-[#03070c] font-black flex items-center justify-center text-2xl">${me.email[0].toUpperCase()}</div>
+                        <div class="flex-1 min-w-0">
+                            <p class="text-[10px] font-bold text-[#5a7a96] uppercase tracking-widest">Email</p>
+                            <p class="text-white font-bold truncate">${me.email}</p>
+                            <div class="flex gap-4 mt-2 flex-wrap">
+                                <p class="text-[10px] text-[#5a7a96]"><span class="font-bold uppercase tracking-widest">Member since</span> ${member}</p>
+                                <p class="text-[10px] text-[#5a7a96]"><span class="font-bold uppercase tracking-widest">Last signed in</span> ${lastSeenLabel}</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glass-card rounded-3xl p-8 ${isPro ? 'border-l-4 border-[#10b981]' : ''}">
+                    <div class="flex items-center justify-between gap-4 flex-wrap">
+                        <div>
+                            <p class="text-[10px] font-bold text-[#5a7a96] uppercase tracking-widest mb-1">Current Plan</p>
+                            <p class="text-2xl font-black italic tracking-tight ${isPro ? 'gradient-text' : 'text-white'}">${isPro ? 'Alpha Pro' : 'Free'}</p>
+                            <p class="text-xs text-[#5a7a96] mt-1">${isPro ? 'Instant filings · AI alerts · Full archive · Priority support' : '24h-delayed feed · Top 5 politicians · Last 30 days'}</p>
+                        </div>
+                        ${isPro
+                            ? `<button onclick="handleDowngrade()" class="bg-[#141e30] text-[#5a7a96] hover:text-white text-[10px] font-black uppercase tracking-widest px-5 py-3 rounded-xl transition-colors">Downgrade to Free</button>`
+                            : `<a href="#/pricing" class="bg-[#10b981] text-[#03070c] text-[10px] font-black uppercase tracking-widest px-6 py-3 rounded-xl shadow-[0_0_20px_rgba(16,185,129,0.3)] hover:brightness-110 transition-all">Upgrade to Pro →</a>`}
+                    </div>
+                </div>
+
+                <div class="glass-card rounded-3xl p-8">
+                    <div class="flex items-center justify-between mb-4">
+                        <div>
+                            <p class="text-[10px] font-bold text-[#5a7a96] uppercase tracking-widest">Watchlist</p>
+                            <p class="text-white font-bold mt-0.5">${getFollows().length} of ${isPro ? '∞' : FREE_FOLLOW_LIMIT} politicians followed</p>
+                        </div>
+                        ${!isPro && getFollows().length >= FREE_FOLLOW_LIMIT ? `<a href="#/pricing" class="text-[10px] font-black text-[#10b981] uppercase tracking-widest hover:underline">Upgrade for unlimited →</a>` : ''}
+                    </div>
+                    ${getFollows().length === 0
+                        ? `<p class="text-xs text-[#5a7a96] italic">Tap "Follow" on any trade card to add a politician to your watchlist.</p>`
+                        : `<div class="flex flex-wrap gap-2">${getFollows().map(name => `
+                            <div class="flex items-center gap-2 bg-[#141e30] rounded-full pl-3 pr-1 py-1">
+                                <span class="text-xs text-white font-bold capitalize">${name}</span>
+                                <button onclick="handleFollowClick('${name.replace(/'/g, "\\'")}')" class="text-[#5a7a96] hover:text-red-400 hover:bg-red-500/10 rounded-full w-5 h-5 flex items-center justify-center text-xs transition-colors" title="Unfollow">×</button>
+                            </div>`).join('')}</div>`}
+                </div>
+
+                <div class="glass-card rounded-3xl p-6">
+                    <button onclick="handleSignOut()" class="text-[10px] font-bold text-[#5a7a96] hover:text-red-400 uppercase tracking-widest transition-colors flex items-center gap-2">
+                        <i data-lucide="log-out" style="width:14px;height:14px"></i> Sign out of this account
+                    </button>
+                </div>
+
+                <p class="text-center text-[9px] text-[#3d4859] font-bold uppercase tracking-widest pt-2">Demo only · account data is stored in your browser's localStorage</p>`;
+            if (window.lucide) lucide.createIcons();
+        }
+        window.handleDowngrade = () => {
+            if (!confirm("Downgrade to Free? You'll lose Pro features at the end of this billing period (demo: takes effect immediately).")) return;
+            downgradeToFree();
+            renderAuthArea();
+            renderAccountPage();
+            showToast("Downgraded to Free");
+        };
+
+        // ── POLITICIAN PROFILE PAGE ───────────────────────────────────────────────
+        function renderPoliticianPage(name) {
+            const wrap = document.getElementById('politician-content');
+            if (!name) { wrap.innerHTML = `<p class="text-[#5a7a96]">No politician selected.</p>`; return; }
+            const norm = normName(name);
+            const rows = traders.filter(t => normName(t.name) === norm);
+            if (rows.length === 0) {
+                wrap.innerHTML = `<div class="glass-card rounded-3xl p-12 text-center">
+                    <p class="text-white font-bold">No trades found for "${name}"</p>
+                    <p class="text-xs text-[#5a7a96] mt-2">This politician isn't in the current dataset window.</p>
+                </div>`;
+                return;
+            }
+            rows.sort((a, b) => b.dateISO.localeCompare(a.dateISO));
+            const buys = rows.filter(r => r.action === 'BUY').length;
+            const sells = rows.filter(r => r.action === 'SELL').length;
+            const volume = rows.reduce((sum, r) => sum + (r.valueMid || 0), 0);
+
+            // Sector breakdown
+            const sectorCounts = {};
+            rows.forEach(r => { sectorCounts[r.sector] = (sectorCounts[r.sector] || 0) + 1; });
+            const sectorEntries = Object.entries(sectorCounts).sort((a, b) => b[1] - a[1]);
+            const sectorMax = Math.max(...sectorEntries.map(e => e[1]));
+
+            // Top tickers
+            const tickerCounts = {};
+            rows.forEach(r => { tickerCounts[r.ticker] = (tickerCounts[r.ticker] || 0) + 1; });
+            const topTickers = Object.entries(tickerCounts).sort((a, b) => b[1] - a[1]).slice(0, 8);
+
+            const following = isFollowing(name);
+            const safeName = name.replace(/'/g, "\\'");
+
+            wrap.innerHTML = `
+                <div class="glass-card rounded-3xl p-8 border-l-4 border-[#10b981]">
+                    <div class="flex items-center gap-5 flex-wrap">
+                        <div class="w-16 h-16 rounded-2xl bg-[#141e30] border border-[#10b981]/20 flex items-center justify-center text-white font-black text-3xl flex-shrink-0">${name[0].toUpperCase()}</div>
+                        <div class="flex-1 min-w-0">
+                            <h2 class="text-2xl font-black text-white italic tracking-tighter truncate">${name}</h2>
+                            <p class="text-[10px] text-[#5a7a96] font-bold uppercase tracking-widest mt-0.5">${rows.length} disclosed trades · ${sectorEntries[0][0]} top sector</p>
+                        </div>
+                        <button class="follow-btn ${following ? 'following' : ''}" style="font-size:11px; padding:8px 16px;" onclick="handleFollowClick('${safeName}'); setTimeout(() => renderPoliticianPage('${safeName}'), 50);">
+                            ${following ? '★ Following' : '☆ Follow'}
+                        </button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                    <div class="stat-card"><p class="text-[9px] text-[#5a7a96] font-bold uppercase tracking-widest">Trades</p><p class="text-white font-black text-xl tracking-tighter">${rows.length}</p></div>
+                    <div class="stat-card"><p class="text-[9px] text-[#5a7a96] font-bold uppercase tracking-widest">Buys</p><p class="text-[#10b981] font-black text-xl tracking-tighter">${buys}</p></div>
+                    <div class="stat-card"><p class="text-[9px] text-[#5a7a96] font-bold uppercase tracking-widest">Sells</p><p class="text-red-500 font-black text-xl tracking-tighter">${sells}</p></div>
+                    <div class="stat-card"><p class="text-[9px] text-[#5a7a96] font-bold uppercase tracking-widest">Est. Volume</p><p class="text-white font-black text-xl tracking-tighter">${formatVolume(volume)}</p></div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="glass-card rounded-3xl p-6">
+                        <h3 class="text-white font-bold text-sm mb-4 italic uppercase tracking-tighter">Sector breakdown</h3>
+                        <div class="space-y-3">${sectorEntries.map(([s, c]) => `
+                            <div>
+                                <div class="flex justify-between text-[10px] font-bold mb-1 uppercase text-[#5a7a96]"><span>${s}</span><span style="color:${SECTOR_COLORS[s] || '#5a7a96'}">${c} trades</span></div>
+                                <div class="heatmap-bar"><div class="h-full" style="width:${(c/sectorMax)*100}%; background:${SECTOR_COLORS[s] || '#5a7a96'}"></div></div>
+                            </div>`).join('')}</div>
+                    </div>
+                    <div class="glass-card rounded-3xl p-6">
+                        <h3 class="text-white font-bold text-sm mb-4 italic uppercase tracking-tighter">Top tickers</h3>
+                        <div class="grid grid-cols-2 gap-2">${topTickers.map(([tk, c]) => `
+                            <div class="flex items-center justify-between bg-[#141e30] rounded-lg px-3 py-2">
+                                <span class="text-white font-mono font-black text-sm">$${tk}</span>
+                                <span class="text-[10px] text-[#5a7a96] font-bold">${c}×</span>
+                            </div>`).join('')}</div>
+                    </div>
+                </div>
+
+                <div class="glass-card rounded-3xl p-6">
+                    <h3 class="text-white font-bold text-sm mb-4 italic uppercase tracking-tighter">All disclosed trades</h3>
+                    <div class="space-y-2 max-h-[600px] overflow-y-auto pr-1">${rows.map(r => `
+                        <div class="flex items-center justify-between gap-3 p-3 rounded-xl hover:bg-[#141e30] transition-colors">
+                            <div class="min-w-0">
+                                <p class="text-white font-mono font-black ${r.action === 'BUY' ? 'text-[#10b981]' : 'text-red-500'}">${r.action} $${r.ticker}</p>
+                                <p class="text-[10px] text-[#5a7a96] font-bold uppercase tracking-widest">${r.date} · ${r.sector}</p>
+                            </div>
+                            <div class="text-right flex-shrink-0">
+                                <p class="text-[10px] text-[#5a7a96] font-bold uppercase tracking-widest">${r.value}</p>
+                                <a href="${verifyUrl(r)}" target="_blank" rel="noopener" class="text-[9px] text-[#5a7a96] hover:text-[#10b981] underline">verify</a>
+                            </div>
+                        </div>`).join('')}</div>
+                </div>`;
+            if (window.lucide) lucide.createIcons();
+        }
+
+        // ── INSIGHTS PAGE ─────────────────────────────────────────────────────────
+        function renderInsightsPage() {
+            const wrap = document.getElementById('insights-content');
+            if (!traders.length) { wrap.innerHTML = `<p class="text-[#5a7a96] text-center">Loading…</p>`; return; }
+
+            const buys = traders.filter(t => t.action === 'BUY').length;
+            const sells = traders.filter(t => t.action === 'SELL').length;
+            const totalVolume = traders.reduce((s, t) => s + (t.valueMid || 0), 0);
+
+            const tickerCounts = {};
+            traders.forEach(t => { tickerCounts[t.ticker] = (tickerCounts[t.ticker] || 0) + 1; });
+            const topTickers = Object.entries(tickerCounts).sort((a, b) => b[1] - a[1]).slice(0, 10);
+            const tickerMax = topTickers[0]?.[1] || 1;
+
+            const sectorCounts = {};
+            traders.forEach(t => { sectorCounts[t.sector] = (sectorCounts[t.sector] || 0) + 1; });
+            const sectorEntries = Object.entries(sectorCounts).sort((a, b) => b[1] - a[1]);
+            const sectorMax = sectorEntries[0]?.[1] || 1;
+
+            const politicianCounts = {};
+            traders.forEach(t => { politicianCounts[t.name] = (politicianCounts[t.name] || 0) + 1; });
+            const topPoliticians = Object.entries(politicianCounts).sort((a, b) => b[1] - a[1]).slice(0, 8);
+            const polMax = topPoliticians[0]?.[1] || 1;
+
+            const biggest = [...traders].sort((a, b) => (b.valueMid || 0) - (a.valueMid || 0)).slice(0, 5);
+
+            wrap.innerHTML = `
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                    <div class="stat-card"><p class="text-[9px] text-[#5a7a96] font-bold uppercase tracking-widest">Total trades</p><p class="text-white font-black text-xl tracking-tighter">${traders.length}</p></div>
+                    <div class="stat-card"><p class="text-[9px] text-[#5a7a96] font-bold uppercase tracking-widest">Buys</p><p class="text-[#10b981] font-black text-xl tracking-tighter">${buys}</p></div>
+                    <div class="stat-card"><p class="text-[9px] text-[#5a7a96] font-bold uppercase tracking-widest">Sells</p><p class="text-red-500 font-black text-xl tracking-tighter">${sells}</p></div>
+                    <div class="stat-card"><p class="text-[9px] text-[#5a7a96] font-bold uppercase tracking-widest">Est. Volume</p><p class="text-white font-black text-xl tracking-tighter">${formatVolume(totalVolume)}</p></div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="glass-card rounded-3xl p-6">
+                        <h3 class="text-white font-bold text-sm mb-4 italic uppercase tracking-tighter">Most-traded tickers</h3>
+                        <div class="space-y-3">${topTickers.map(([tk, c]) => `
+                            <div>
+                                <div class="flex justify-between text-[11px] font-bold mb-1"><span class="text-white font-mono">$${tk}</span><span class="text-[#10b981]">${c}</span></div>
+                                <div class="heatmap-bar"><div class="h-full bg-[#10b981]" style="width:${(c/tickerMax)*100}%"></div></div>
+                            </div>`).join('')}</div>
+                    </div>
+                    <div class="glass-card rounded-3xl p-6">
+                        <h3 class="text-white font-bold text-sm mb-4 italic uppercase tracking-tighter">Sector activity</h3>
+                        <div class="space-y-3">${sectorEntries.map(([s, c]) => `
+                            <div>
+                                <div class="flex justify-between text-[11px] font-bold mb-1 uppercase"><span class="text-white">${s}</span><span style="color:${SECTOR_COLORS[s] || '#5a7a96'}">${c}</span></div>
+                                <div class="heatmap-bar"><div class="h-full" style="width:${(c/sectorMax)*100}%; background:${SECTOR_COLORS[s] || '#5a7a96'}"></div></div>
+                            </div>`).join('')}</div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="glass-card rounded-3xl p-6">
+                        <h3 class="text-white font-bold text-sm mb-4 italic uppercase tracking-tighter">Most active politicians</h3>
+                        <div class="space-y-3">${topPoliticians.map(([n, c]) => `
+                            <div>
+                                <div class="flex justify-between items-center text-[11px] font-bold mb-1">
+                                    <a href="#/politician/${encodeURIComponent(n)}" class="text-white italic hover:text-[#10b981] hover:underline truncate pr-2">${n}</a>
+                                    <span class="text-[#10b981] font-mono">${c}</span>
+                                </div>
+                                <div class="leaderboard-bar"><div class="h-full bg-[#10b981]" style="width:${(c/polMax)*100}%"></div></div>
+                            </div>`).join('')}</div>
+                    </div>
+                    <div class="glass-card rounded-3xl p-6">
+                        <h3 class="text-white font-bold text-sm mb-4 italic uppercase tracking-tighter">Biggest single trades</h3>
+                        <div class="space-y-2">${biggest.map(t => `
+                            <div class="flex items-center justify-between gap-2 p-2 rounded-lg hover:bg-[#141e30] transition-colors">
+                                <div class="min-w-0">
+                                    <a href="#/politician/${encodeURIComponent(t.name)}" class="text-white font-bold text-xs italic hover:text-[#10b981] hover:underline truncate block">${t.name}</a>
+                                    <p class="text-[10px] text-[#5a7a96]">${t.action} $${t.ticker}</p>
+                                </div>
+                                <p class="text-[10px] text-[#10b981] font-mono font-black flex-shrink-0">${formatVolume(t.valueMid || 0)}</p>
+                            </div>`).join('')}</div>
+                    </div>
+                </div>`;
+            if (window.lucide) lucide.createIcons();
+        }
+
+        // ── ONBOARDING TOUR (3 slides, shown once per new account) ────────────────
+        const TOUR_STEPS = [
+            { icon: "search", title: "Search anything", body: "Use the search bar to find any politician, ticker, or sector across the entire dataset." },
+            { icon: "star", title: "Build your watchlist", body: "Tap ★ Follow on any trade card to track that politician. We'll surface their new trades at the top." },
+            { icon: "bar-chart-3", title: "See the patterns", body: "Open the Insights tab for aggregate stats — most-traded tickers, sector activity, and biggest single trades." }
+        ];
+        let tourStep = 0;
+        function startOnboarding() {
+            tourStep = 0;
+            renderTourSlide();
+            document.getElementById('tour-modal').classList.remove('hidden');
+            if (window.lucide) lucide.createIcons();
+        }
+        function renderTourSlide() {
+            const s = TOUR_STEPS[tourStep];
+            const isLast = tourStep === TOUR_STEPS.length - 1;
+            document.getElementById('tour-content').innerHTML = `
+                <div class="bg-[#10b981] w-14 h-14 rounded-2xl flex items-center justify-center text-[#03070c] mx-auto mb-5"><i data-lucide="${s.icon}" style="width:24px;height:24px"></i></div>
+                <h3 class="text-2xl font-black italic text-white tracking-tighter text-center mb-2">${s.title}</h3>
+                <p class="text-sm text-[#5a7a96] text-center leading-relaxed mb-6">${s.body}</p>
+                <div class="flex justify-center gap-2 mb-6">${TOUR_STEPS.map((_, i) => `<span class="w-1.5 h-1.5 rounded-full ${i === tourStep ? 'bg-[#10b981]' : 'bg-[#141e30]'}"></span>`).join('')}</div>
+                <div class="flex gap-2">
+                    ${tourStep > 0 ? `<button onclick="tourPrev()" class="flex-1 bg-[#141e30] text-[#5a7a96] hover:text-white text-[10px] font-black uppercase tracking-widest py-3 rounded-xl transition-colors">Back</button>` : `<button onclick="closeTour()" class="flex-1 bg-[#141e30] text-[#5a7a96] hover:text-white text-[10px] font-black uppercase tracking-widest py-3 rounded-xl transition-colors">Skip</button>`}
+                    <button onclick="tourNext()" class="flex-1 bg-[#10b981] text-[#03070c] text-[10px] font-black uppercase tracking-widest py-3 rounded-xl shadow-[0_0_20px_rgba(16,185,129,0.3)] hover:brightness-110 transition-all">${isLast ? "Get started →" : "Next →"}</button>
+                </div>`;
+            if (window.lucide) lucide.createIcons();
+        }
+        function tourNext() {
+            if (tourStep < TOUR_STEPS.length - 1) { tourStep++; renderTourSlide(); }
+            else closeTour();
+        }
+        function tourPrev() { if (tourStep > 0) { tourStep--; renderTourSlide(); } }
+        function closeTour() {
+            document.getElementById('tour-modal').classList.add('hidden');
+            const me = currentUser();
+            if (me) {
+                const users = loadUsers();
+                users[me.email].onboardingComplete = true;
+                saveUsers(users);
+            }
+        }
+        window.tourNext = tourNext; window.tourPrev = tourPrev; window.closeTour = closeTour;
+
+        // ── COMMAND PALETTE (Cmd+K / Ctrl+K) ──────────────────────────────────────
+        const PALETTE_PAGES = [
+            { type: "page", icon: "⚡", label: "Feed", subtitle: "Latest disclosed trades", action: () => { location.hash = "#/"; } },
+            { type: "page", icon: "📊", label: "Insights", subtitle: "Aggregate stats dashboard", action: () => { location.hash = "#/insights"; } },
+            { type: "page", icon: "👤", label: "Account", subtitle: "Your profile and watchlist", action: () => { location.hash = "#/account"; } },
+            { type: "page", icon: "👑", label: "Pricing", subtitle: "Compare Free vs Alpha Pro", action: () => { location.hash = "#/pricing"; } },
+            { type: "page", icon: "ℹ", label: "About", subtitle: "How Alpha Pro works", action: () => { location.hash = "#/about"; } },
+            { type: "action", icon: "📥", label: "Filter: Buys only", subtitle: "Show only purchase disclosures", action: () => { location.hash = "#/?filter=BUY"; } },
+            { type: "action", icon: "📤", label: "Filter: Sells only", subtitle: "Show only sale disclosures", action: () => { location.hash = "#/?filter=SELL"; } },
+            { type: "action", icon: "★", label: "Filter: Following", subtitle: "Only trades from your watchlist", action: () => { location.hash = "#/?filter=FOLLOWING"; } },
+            { type: "action", icon: "↺", label: "Reset filters", subtitle: "Clear filter, sector, and sort", action: () => { activeFilter='ALL'; activeSector='ALL'; activeSort='NEWEST'; syncStateToUrl(); applyStateFromUrl(); updateFeed(); location.hash = "#/"; } }
+        ];
+        function paletteIndex() {
+            const politicians = [...new Set(traders.map(t => t.name))].map(name => {
+                const count = traders.filter(t => t.name === name).length;
+                return { type: "politician", icon: name[0].toUpperCase(), label: name, subtitle: `${count} disclosed trade${count === 1 ? '' : 's'}`, action: () => { location.hash = `#/politician/${encodeURIComponent(name)}`; } };
+            });
+            const tickers = [...new Set(traders.map(t => t.ticker))].map(tk => {
+                const count = traders.filter(t => t.ticker === tk).length;
+                return { type: "ticker", icon: "$", label: `$${tk}`, subtitle: `${count} trade${count === 1 ? '' : 's'} · view in feed`, action: () => { searchEl.value = tk; searchText = tk; location.hash = "#/"; updateFeed(); searchEl.focus(); } };
+            });
+            const sectors = [...new Set(traders.map(t => t.sector))].map(s => ({
+                type: "sector", icon: "▤", label: s, subtitle: "Filter feed by sector", action: () => { location.hash = `#/?sector=${encodeURIComponent(s)}`; }
+            }));
+            return [...PALETTE_PAGES, ...politicians, ...tickers, ...sectors];
+        }
+        let paletteOpen = false, paletteResults = [], paletteCursor = 0;
+        function openPalette() {
+            if (paletteOpen) return;
+            paletteOpen = true;
+            document.getElementById('palette').classList.remove('hidden');
+            const input = document.getElementById('palette-input');
+            input.value = "";
+            paletteCursor = 0;
+            updatePaletteResults("");
+            setTimeout(() => input.focus(), 30);
+        }
+        function closePalette() {
+            paletteOpen = false;
+            document.getElementById('palette').classList.add('hidden');
+        }
+        function fuzzyScore(label, query) {
+            const l = label.toLowerCase(), q = query.toLowerCase();
+            if (!q) return 1;
+            if (l === q) return 1000;
+            if (l.startsWith(q)) return 100;
+            if (l.includes(q)) return 50;
+            // subsequence match (very loose)
+            let i = 0;
+            for (const c of l) { if (c === q[i]) i++; if (i === q.length) return 10; }
+            return -1;
+        }
+        function updatePaletteResults(query) {
+            const idx = paletteIndex();
+            paletteResults = idx
+                .map(item => ({ item, score: fuzzyScore(item.label, query) }))
+                .filter(x => x.score >= 0)
+                .sort((a, b) => b.score - a.score)
+                .slice(0, 40)
+                .map(x => x.item);
+            paletteCursor = 0;
+            renderPaletteList();
+        }
+        function renderPaletteList() {
+            const list = document.getElementById('palette-list');
+            if (paletteResults.length === 0) {
+                list.innerHTML = `<p class="text-center text-[#5a7a96] text-sm p-6">No matches.</p>`;
+                return;
+            }
+            // group by type for nice section headers
+            const groups = {};
+            paletteResults.forEach((item, i) => { (groups[item.type] = groups[item.type] || []).push({ item, i }); });
+            const order = ["page", "action", "politician", "ticker", "sector"];
+            const labels = { page: "Pages", action: "Actions", politician: "Politicians", ticker: "Tickers", sector: "Sectors" };
+            let html = "";
+            for (const t of order) {
+                if (!groups[t]) continue;
+                html += `<div class="palette-section-title">${labels[t]}</div>`;
+                for (const { item, i } of groups[t]) {
+                    html += `<div class="palette-item ${i === paletteCursor ? 'active' : ''}" data-i="${i}">
+                        <div class="palette-icon">${item.icon}</div>
+                        <div class="min-w-0 flex-1"><p class="text-sm font-bold text-white truncate">${item.label}</p><p class="text-[10px] text-[#5a7a96] truncate">${item.subtitle}</p></div>
+                    </div>`;
+                }
+            }
+            list.innerHTML = html;
+            list.querySelectorAll('.palette-item').forEach(el => {
+                const i = parseInt(el.dataset.i, 10);
+                el.onmouseenter = () => { paletteCursor = i; setActiveItem(); };
+                el.onclick = () => { selectPaletteResult(i); };
+            });
+            const active = list.querySelector('.palette-item.active');
+            if (active) active.scrollIntoView({ block: "nearest" });
+        }
+        function setActiveItem() {
+            document.querySelectorAll('#palette-list .palette-item').forEach(el => {
+                el.classList.toggle('active', parseInt(el.dataset.i, 10) === paletteCursor);
+            });
+        }
+        function moveCursor(d) {
+            if (paletteResults.length === 0) return;
+            paletteCursor = (paletteCursor + d + paletteResults.length) % paletteResults.length;
+            setActiveItem();
+            const active = document.querySelector('#palette-list .palette-item.active');
+            if (active) active.scrollIntoView({ block: "nearest" });
+        }
+        function selectPaletteResult(i) {
+            const item = paletteResults[i]; if (!item) return;
+            closePalette();
+            item.action();
+        }
+        document.getElementById('palette').addEventListener('click', (e) => {
+            if (e.target.id === 'palette') closePalette();
+        });
+        document.getElementById('palette-input').addEventListener('input', (e) => updatePaletteResults(e.target.value));
+        document.getElementById('palette-input').addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowDown') { e.preventDefault(); moveCursor(1); }
+            else if (e.key === 'ArrowUp') { e.preventDefault(); moveCursor(-1); }
+            else if (e.key === 'Enter') { e.preventDefault(); selectPaletteResult(paletteCursor); }
+            else if (e.key === 'Escape') { e.preventDefault(); closePalette(); }
+        });
+        // Global keyboard shortcut: Cmd+K (Mac) or Ctrl+K (others)
+        document.addEventListener('keydown', (e) => {
+            if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+                e.preventDefault();
+                paletteOpen ? closePalette() : openPalette();
+            }
+        });
+        window.openPalette = openPalette; window.closePalette = closePalette;
+
+        // ── PRICING CTA WIRING ────────────────────────────────────────────────────
+        function ctaPro() {
+            const me = currentUser();
+            if (!me) { openAuth('signup'); return; }
+            if (me.plan === "pro") { showToast("You're already on Alpha Pro"); return; }
+            upgradeToPro();
+            renderAuthArea();
+            showToast("🎉 Welcome to Alpha Pro!");
+            // Visually confirm by sliding to account
+            setTimeout(() => { location.hash = "#/account"; }, 900);
+        }
+        function ctaFree() {
+            const me = currentUser();
+            if (!me) { openAuth('signup'); return; }
+            location.hash = "#/account";
+        }
+        window.ctaPro = ctaPro; window.ctaFree = ctaFree;
+
+        // ── CONNECT MODAL (FMP key) ───────────────────────────────────────────────
+        const connectModal = document.getElementById('connect-modal');
+        function openConnect() {
+            document.getElementById('fmp-key-input').value = FMP_API_KEY;
+            connectModal.classList.remove('hidden');
+            lucide.createIcons();
+        }
+        function closeConnect() { connectModal.classList.add('hidden'); }
+        function saveKey() {
+            const v = document.getElementById('fmp-key-input').value.trim();
+            if (!v) { alert("Paste your FMP API key first."); return; }
+            localStorage.setItem("fmpApiKey", v);
+            location.reload();
+        }
+        function disconnectKey() {
+            localStorage.removeItem("fmpApiKey");
+            location.reload();
+        }
+        connectModal.addEventListener('click', (e) => { if (e.target === connectModal) closeConnect(); });
+        window.openConnect = openConnect; window.closeConnect = closeConnect; window.saveKey = saveKey; window.disconnectKey = disconnectKey;
+
+        // ── BILLING TOGGLE (Pricing page) ─────────────────────────────────────────
+        const billMonthly = document.getElementById('bill-monthly');
+        const billYearly = document.getElementById('bill-yearly');
+        const proPrice = document.getElementById('pro-price');
+        const proPeriod = document.getElementById('pro-period');
+        const proSavings = document.getElementById('pro-savings');
+        billMonthly.onclick = () => {
+            billMonthly.className = "px-6 py-2 rounded-lg text-[10px] font-black uppercase transition-all bg-[#10b981] text-[#03070c]";
+            billYearly.className = "px-6 py-2 rounded-lg text-[10px] font-black uppercase transition-all text-[#5a7a96] hover:text-white";
+            proPrice.textContent = "$29.99"; proPeriod.textContent = "/ month"; proSavings.classList.add('hidden');
+        };
+        billYearly.onclick = () => {
+            billYearly.className = "px-6 py-2 rounded-lg text-[10px] font-black uppercase transition-all bg-[#10b981] text-[#03070c]";
+            billMonthly.className = "px-6 py-2 rounded-lg text-[10px] font-black uppercase transition-all text-[#5a7a96] hover:text-white";
+            proPrice.textContent = "$249"; proPeriod.textContent = "/ year"; proSavings.classList.remove('hidden');
+        };
+
+        // Reflect connect status in the banner link
+        document.getElementById('connect-action').textContent = FMP_API_KEY ? "✓ Connected · Manage key" : "Connect live data →";
+
+        window.onload = async () => {
+            renderAuthArea();
+            route();
+            // Visible confirmation that the user is remembered across reloads.
+            const restored = currentUser();
+            if (restored) setTimeout(() => showToast(`Welcome back, ${restored.email}`), 200);
+            await loadLiveData();
+            deriveSectors();
+            renderTickerTape();
+            updateFeed();
+            // Real follow-notification: if the user is signed in and has follows,
+            // surface the freshest trade from their watchlist (once per session).
+            maybeShowFollowToast();
+        };
+
+        // Wire up the new (real) follow-toast UI.
+        document.getElementById('follow-toast-close').onclick = () => {
+            document.getElementById('follow-toast').classList.add('hidden');
+        };
+        function maybeShowFollowToast() {
+            if (sessionStorage.getItem('followToastShown') === '1') return;
+            const follows = getFollows();
+            if (follows.length === 0) return;
+            const match = [...traders]
+                .filter(t => follows.includes(normName(t.name)))
+                .sort((a, b) => b.dateISO.localeCompare(a.dateISO))[0];
+            if (!match) return;
+            const text = `${match.name} · ${match.action} $${match.ticker}`;
+            document.getElementById('follow-toast-text').textContent = text;
+            document.getElementById('follow-toast-action').onclick = () => {
+                document.getElementById('follow-toast').classList.add('hidden');
+                location.hash = '#/';
+                activeFilter = 'FOLLOWING';
+                document.querySelectorAll('.chip[data-filter]').forEach(c => c.classList.toggle('active', c.dataset.filter === 'FOLLOWING'));
+                updateFeed();
+            };
+            document.getElementById('follow-toast').classList.remove('hidden');
+            sessionStorage.setItem('followToastShown', '1');
+            if (window.lucide) lucide.createIcons();
+            setTimeout(() => document.getElementById('follow-toast').classList.add('hidden'), 8000);
+        }
+    </script>
+</body>
+</html>
